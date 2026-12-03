@@ -2,6 +2,13 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.3.2 - 2026-12-03
+
+Package: `@gnosys/matsci-crystal-viewer-kit`
+
+- feat(scene): 支持通过可选 highlights prop 开启原子与场景对象的多点轮廓高亮，默认关闭且不重建场景与重置视角
+
+
 ## 0.3.1 - 2026-10-28
 
 Package: `@gnosys/matsci-crystal-viewer-kit`
