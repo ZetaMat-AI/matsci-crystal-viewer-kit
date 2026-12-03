@@ -1,25 +1,29 @@
-# matsci-crystal-viewer-kit
+# @zetamat-ai/matsci-crystal-viewer-kit
 
 [中文](./README.zh-CN.md) | [English](./README.md)
 
-`@zetamat-ai/matsci-crystal-viewer-kit` 是一个面向材料结构展示场景的 React + Three.js 组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
+[![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-crystal-viewer-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.zh-CN.md)
+
+`@zetamat-ai/matsci-crystal-viewer-kit` 是一个面向材料科学展示场景的开源 React + Three.js 晶体结构可视化组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
 
 ![交互式晶体结构展示](./src/stories/assets/crystal-structure-viewer.png)
 
-## GitHub 概览
+## 概览
 
 `matsci-crystal-viewer-kit` 是一个可复用的晶体结构查看器工具包，面向材料科学应用构建。它以 React 和 Three.js 为基础，提供适合生产环境的 3D viewer 外壳，覆盖场景渲染、交互、导出与宿主侧自定义扩展。
 
-如果本项目对你有帮助，欢迎 star、提交 issue 或 pull request。我们欢迎 bug 修复、文档改进，尤其是国际化支持方面的贡献。
+如果本项目对你有帮助，欢迎到 [GitHub](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit) 点个 **Star**，也非常欢迎提交 **Issue** 和 **Pull Request**！
 
 ## 包发布状态
 
-本包当前发布在团队私有 npm registry，供内部项目使用。当前已发布版本为 `0.2.1`。
-
-典型安装方式：
+本包的开源版本已发布到 npm 公共仓库（`@zetamat-ai` 组织）：
 
 ```bash
-pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit
+# 或
+npm install @zetamat-ai/matsci-crystal-viewer-kit
 ```
 
 它不是一个“页面级应用组件集合”，而是一个专注于晶体结构可视化的底层能力包。你可以把它理解为：
@@ -53,6 +57,8 @@ pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
 18. [开发命令](#开发命令)
 19. [发布](#发布)
 20. [创新点与性能基准](#创新点与性能基准)
+21. [参与贡献](#参与贡献)
+22. [开源协议](#开源协议)
 
 
 ## 项目定位
@@ -82,18 +88,18 @@ pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
 
 ## 来源与致谢
 
-本组件库从 Materials Project 组织维护的 [mp-react-components](https://github.com/materialsproject/mp-react-components) 中拆分而来。它保留晶体结构可视化的核心能力，并将其整理为可独立发布、可在多个宿主产品中复用的 React + Three.js 组件库。
+`@zetamat-ai/matsci-crystal-viewer-kit`（以及同系列组件包 [`@zetamat-ai/matsci-search-periodic-kit`](https://github.com/ZetaMat-AI/matsci-search-periodic-kit)）均是从 `matsci-ui` 中单独抽取出来的独立组件包，而 `matsci-ui` 是在 Materials Project 团队维护的 [materialsproject/mp-react-components](https://github.com/materialsproject/mp-react-components) 基础上升级优化而来。
 
-在拆分基础上，本项目持续进行现代化适配和维护，包括：
+本组件包基本延续了 Materials Project（MP）的视觉风格与组件 API 设计，同时重点做了性能优化与现代化前端适配，包括：
 
-- 面向现代 React、Three.js 与 npm 包发布方式的工程化适配
-- 宿主集成、样式覆盖、可插拔设置面板和导出能力的完善
-- 场景生命周期、交互路径和高频操作的性能优化
-- 渲染、资源释放、面板交互及全屏场景等问题的修复与回归维护
+- 面向现代 React（18/19）、Three.js、TypeScript、ESM 与独立 npm 包交付的工程化适配
+- 去 Less 化的独立包级 CSS 样式体系、宿主可插拔设置/图例面板与导出能力扩展
+- 渲染批处理、实例化、dirty-driven outline、resize 同步及场景生命周期的高频交互性能优化
+- 渲染、资源释放、面板交互及全屏切换等场景的稳定性修复与自动化回归测试
 
-感谢 Materials Project 组织及 `mp-react-components` 项目提供的基础工作与开源贡献。上游项目的许可、版权声明和使用边界以其仓库中的最新说明为准。
+衷心感谢 **Materials Project（MP）团队** 及 [`mp-react-components`](https://github.com/materialsproject/mp-react-components) 的所有贡献者在材料科学可视化领域的奠基性开源工作。上游项目的许可、版权声明和使用边界以其仓库中的最新说明为准。
 
-本项目以 [MIT License](./LICENSE) 发布。
+本项目以 [MIT License](./LICENSE) 开源发布。
 
 ## 核心特性
 
@@ -121,8 +127,7 @@ pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
 
 ## 安装
 
-如果你已经接入团队内部私有 registry，可以按下面的包名安装。  
-如果没有接入，需要先在本地自行打包后再使用。
+直接从 npm 安装：
 
 ```bash
 pnpm add @zetamat-ai/matsci-crystal-viewer-kit
@@ -971,16 +976,23 @@ pnpm release minor --notes-file ./release-notes.md
 
 默认开源 registry 配置见 [package.json](./package.json)。
 
-## Contributing
+## 参与贡献
 
-欢迎提交 issue 和 PR。
+非常欢迎 **Star**、**Issue** 和 **Pull Request**！
 
-适合直接贡献的方向包括：
+如果这个组件包对你的研究或产品有帮助，欢迎在 [GitHub 仓库](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit) 点个 Star 支持我们。
 
-- bug 修复
-- 文档改进
-- 示例补充
+欢迎在以下方向直接参与贡献：
+
+- bug 修复与回归测试补充
+- 文档改进与使用示例补充
 - 可访问性与交互细节优化
+- 渲染与交互性能优化
 - 国际化与多语言支持
 
-如果你计划引入较大的行为变更，建议先在 issue 里说明目标、约束和兼容性影响。
+提交代码前请先阅读 [中文贡献指南](./CONTRIBUTING.zh-CN.md)（[Contributing Guide](./CONTRIBUTING.md)），了解本地开发、检查命令与 PR 规范。如果你计划引入较大的行为或 API 变更，建议先提交 [Issue](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit/issues) 沟通目标与兼容性影响。
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。
+部分组件设计与场景模型思想源自 [materialsproject/mp-react-components](https://github.com/materialsproject/mp-react-components)，请同时遵守上游仓库的许可证与声明。

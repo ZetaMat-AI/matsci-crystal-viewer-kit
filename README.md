@@ -1,23 +1,29 @@
-# matsci-crystal-viewer-kit
+# @zetamat-ai/matsci-crystal-viewer-kit
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
-`@zetamat-ai/matsci-crystal-viewer-kit` is a React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials applications.
+[![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-crystal-viewer-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
+
+`@zetamat-ai/matsci-crystal-viewer-kit` is an open-source React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials science applications.
 
 ![Interactive crystal structure visualization](./src/stories/assets/crystal-structure-viewer.png)
 
-## GitHub Overview
+## Overview
 
 `matsci-crystal-viewer-kit` is a reusable crystal structure viewer toolkit designed for production materials-science applications. It provides a data-driven 3D viewer shell built with React and Three.js, including rendering, interaction, export, lifecycle management, and host-side customization hooks.
 
-Contributions are welcome, especially for bug fixes, documentation improvements, accessibility, and internationalization.
+If you find this project helpful, please consider giving it a **Star** on [GitHub](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit) — **Issues** and **Pull Requests** are always welcome!
 
 ## Package Availability
 
-The package is currently published to the team's private npm registry for internal projects. The current published version is `0.2.1`.
+The open-source package is published to the public npm registry under the `@zetamat-ai` scope:
 
 ```bash
-pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit
+# or
+npm install @zetamat-ai/matsci-crystal-viewer-kit
 ```
 
 It is a focused visualization capability package, not a page-level application component collection. It can be understood as:
@@ -79,16 +85,16 @@ In short, the package provides a crystal viewer runtime and viewer shell, not a 
 
 ## Origin and Acknowledgements
 
-This component library is split from [mp-react-components](https://github.com/materialsproject/mp-react-components), maintained by the Materials Project organization. It retains the core crystal visualization capability while organizing it as an independently publishable React and Three.js package that can be reused by multiple host products.
+`@zetamat-ai/matsci-crystal-viewer-kit` (along with its companion package [`@zetamat-ai/matsci-search-periodic-kit`](https://github.com/ZetaMat-AI/matsci-search-periodic-kit)) was extracted independently from `matsci-ui`. `matsci-ui` itself was upgraded and optimized from [materialsproject/mp-react-components](https://github.com/materialsproject/mp-react-components), maintained by the Materials Project team.
 
-This project continues the work through:
+This package largely preserves the visual style and component API conventions of Materials Project while introducing targeted performance optimizations and modern frontend adaptations, including:
 
-- engineering modernization for current React, Three.js, and npm package workflows
-- host integration support, CSS overrides, pluggable settings panels, and export hooks
-- lifecycle and interaction performance work for high-frequency viewer operations
-- maintenance fixes and regression coverage for rendering, resource disposal, panel interactions, and fullscreen behavior
+- engineering modernization for React 18/19, modern Three.js, TypeScript, ESM, and standalone npm delivery
+- decoupled, package-scoped CSS styling (no Less build requirement), pluggable settings/legend slots, and host export hooks
+- rendering, instancing, dirty-driven outline, resize, and lifecycle performance optimizations for high-frequency viewer operations
+- stability fixes and automated regression tests covering rendering, resource disposal, panel interactions, and fullscreen transitions
 
-We sincerely thank the Materials Project organization and the `mp-react-components` project for their foundational work and open-source contribution. The upstream project's own license, copyright notices, and usage terms remain governed by the latest notices in its repository.
+We extend our sincere gratitude to the **Materials Project team** and all contributors to [`mp-react-components`](https://github.com/materialsproject/mp-react-components) for their pioneering open-source work in materials science visualization. Upstream copyright notices, license terms, and usage boundaries remain governed by the upstream repository.
 
 ## Core Features
 
@@ -114,7 +120,7 @@ This makes the package a reusable foundation for crystal-structure visualization
 
 ## Installation
 
-If the private registry is configured for the host project:
+Install from npm:
 
 ```bash
 pnpm add @zetamat-ai/matsci-crystal-viewer-kit
@@ -478,16 +484,21 @@ The release script updates the version, writes `CHANGELOG.md`, runs build and pr
 
 ## Contributing
 
+We warmly welcome **Stars**, **Issues**, and **Pull Requests**!
+
+If you enjoy using this package or find it useful in your research or product, please star the [GitHub repository](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit) to support the project.
+
 Useful contribution areas include:
 
-- bug fixes
-- documentation improvements
-- example and fixture additions
-- accessibility and interaction details
-- internationalization support
+- bug fixes and regression tests
+- documentation improvements and live examples
+- accessibility and interaction polish
+- performance enhancements
+- internationalization (i18n) support
 
-For behavior changes with broad compatibility impact, open an issue first to describe the goal, constraints, and migration considerations.
+Please read our [Contributing Guide](./CONTRIBUTING.md) ([中文贡献指南](./CONTRIBUTING.zh-CN.md)) for development setup, code checks, commit conventions, and PR guidelines. For larger behavioral or API changes, opening an [Issue](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit/issues) first is recommended.
 
 ## License
 
-This project is released under the [MIT License](./LICENSE).
+This project is open-sourced under the [MIT License](./LICENSE).
+Portions of the component design and scene concepts are derived from [materialsproject/mp-react-components](https://github.com/materialsproject/mp-react-components); please also respect the upstream repository's license and notices.
