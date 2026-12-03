@@ -38,6 +38,7 @@ jobs:
       - name: Build Storybook
         env:
           STORYBOOK_DISABLE_TELEMETRY: '1'
+          STORYBOOK_EXCLUDE_BENCHMARKS: '1'
         run: |
           pnpm build-storybook
           touch storybook-static/.nojekyll
