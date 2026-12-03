@@ -1,16 +1,16 @@
 {
-  "name": "@gnosys/matsci-crystal-viewer-kit",
+  "name": "@zetamat-ai/matsci-crystal-viewer-kit",
   "version": "0.3.2",
   "description": "Modern React and Three.js crystal structure viewer for materials science applications.",
   "license": "MIT",
   "author": "hyacinth",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HyaCiovo/matsci-crystal-viewer-kit.git"
+    "url": "git+https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit.git"
   },
-  "homepage": "https://github.com/HyaCiovo/matsci-crystal-viewer-kit#readme",
+  "homepage": "https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit#readme",
   "bugs": {
-    "url": "https://github.com/HyaCiovo/matsci-crystal-viewer-kit/issues"
+    "url": "https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit/issues"
   },
   "keywords": [
     "materials-science",
@@ -45,7 +45,8 @@
     "**/*.css"
   ],
   "publishConfig": {
-    "registry": "https://packages.aliyun.com/6549daf63aaed849b035d118/npm/gnosys-release/"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "build": "node scripts/clean-dist.mjs && rollup -c && node scripts/prepare-style-assets.mjs",
@@ -55,6 +56,8 @@
     "release": "node scripts/release.mjs release",
     "release:prepare": "node scripts/release.mjs prepare",
     "release:publish": "node scripts/release.mjs publish",
+    "release:publish:npm": "node scripts/release.mjs publish --target npm",
+    "release:publish:mirror": "node scripts/release.mjs publish --target mirror",
     "release:changelog": "node scripts/release.mjs changelog",
     "release:pack": "npm pack --dry-run --cache ./.npm-cache",
     "test": "vitest run --passWithNoTests",

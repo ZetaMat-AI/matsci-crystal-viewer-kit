@@ -1,11 +1,16 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+
+const DEFAULT_NPM_REGISTRY = 'https://registry.npmjs.org/';
+const ENV_PUBLISH_LOCAL = '.env.publish.local';
 
 const cwd = process.cwd();
 const packageJsonPath = path.join(cwd, 'package.json');
 const changelogPath = path.join(cwd, 'CHANGELOG.md');
 const pkg = readJson(packageJsonPath);
+const localEnv = loadDotEnvFile(path.join(cwd, ENV_PUBLISH_LOCAL));
 
 const [, , command = 'help', ...restArgs] = process.argv;
 const { positional, options } = parseArgs(restArgs);
@@ -70,22 +75,233 @@ function prepareRelease({ versionTarget, preid, options }) {
 function publishRelease(options) {
   ensureCleanWorktree(options);
 
+  const plan = resolvePublishPlan(options);
+
   if (!options.skipChecks) {
     runPackageManagerScript('typecheck');
     runPackageManagerScript('test');
     runPackageManagerScript('build');
   }
 
-  const publishArgs = ['publish'];
-  publishArgs.push('--cache', './.npm-cache');
-  if (options.tag) {
-    publishArgs.push('--tag', options.tag);
-  }
-  if (options.dryRun) {
-    publishArgs.push('--dry-run');
+  const distDir = path.join(cwd, 'dist');
+  if (!fs.existsSync(distDir)) {
+    throw new Error('Build output directory "dist" does not exist. Run "pnpm build" first or omit --skip-checks.');
   }
 
-  runCommand('npm', publishArgs);
+  const needsStaging = shouldUseStagingDirectory(plan);
+
+  printPublishSummary(plan, needsStaging);
+
+  if (!needsStaging) {
+    const publishArgs = buildNpmPublishArgs(plan, {
+      cacheDir: path.join(cwd, '.npm-cache'),
+      ignoreScripts: true,
+    });
+    runCommand('npm', publishArgs, { workdir: cwd });
+    return;
+  }
+
+  const stageDir = createStagedPublishDir(plan);
+  try {
+    const publishArgs = buildNpmPublishArgs(plan, {
+      cacheDir: path.join(cwd, '.npm-cache'),
+      ignoreScripts: true,
+    });
+    runCommand('npm', publishArgs, { workdir: stageDir });
+  } finally {
+    fs.rmSync(stageDir, { recursive: true, force: true });
+  }
+}
+
+function resolvePublishPlan(options) {
+  const target = options.target ?? 'npm';
+
+  if (!['npm', 'mirror'].includes(target)) {
+    throw new Error(`Unsupported publish target "${target}". Expected "npm" or "mirror".`);
+  }
+
+  if (target === 'mirror') {
+    const registry = options.registry ?? getEnv('MIRROR_REGISTRY');
+    if (!registry) {
+      throw new Error(
+        `Missing mirror registry. Set MIRROR_REGISTRY in ${ENV_PUBLISH_LOCAL} (see .env.publish.example) or pass --registry <url>.`
+      );
+    }
+
+    const scope = options.scope ?? getEnv('MIRROR_SCOPE');
+    const explicitPackageName = options.packageName ?? getEnv('MIRROR_PACKAGE_NAME');
+    const packageName = explicitPackageName || (scope ? rewritePackageScope(pkg.name, scope) : pkg.name);
+    const access = options.access ?? getEnv('MIRROR_ACCESS') ?? '';
+    const userconfigRaw = options.userconfig ?? getEnv('MIRROR_NPMRC') ?? '';
+    const userconfig = resolveOptionalFilePath(userconfigRaw, 'mirror npmrc');
+
+    return {
+      target,
+      packageName,
+      version: pkg.version,
+      registry,
+      access,
+      userconfig,
+      tag: options.tag ?? '',
+      provenance: Boolean(options.provenance),
+      dryRun: Boolean(options.dryRun),
+    };
+  }
+
+  const registry = options.registry ?? getEnv('NPM_PUBLISH_REGISTRY') ?? pkg.publishConfig?.registry ?? DEFAULT_NPM_REGISTRY;
+  const packageName = options.packageName ?? (options.scope ? rewritePackageScope(pkg.name, options.scope) : pkg.name);
+  const access = options.access ?? pkg.publishConfig?.access ?? 'public';
+  const userconfig = resolveOptionalFilePath(options.userconfig ?? getEnv('NPM_PUBLISH_NPMRC') ?? '', 'npmrc');
+
+  return {
+    target,
+    packageName,
+    version: pkg.version,
+    registry,
+    access,
+    userconfig,
+    tag: options.tag ?? '',
+    provenance: Boolean(options.provenance),
+    dryRun: Boolean(options.dryRun),
+  };
+}
+
+function shouldUseStagingDirectory(plan) {
+  if (plan.packageName !== pkg.name) {
+    return true;
+  }
+
+  if (normalizeRegistry(plan.registry) !== normalizeRegistry(pkg.publishConfig?.registry ?? '')) {
+    return true;
+  }
+
+  if (plan.target === 'mirror') {
+    return true;
+  }
+
+  // Isolate from a local project .npmrc (e.g. npmmirror or private registry tokens) when publishing to public npm.
+  if (fs.existsSync(path.join(cwd, '.npmrc'))) {
+    return true;
+  }
+
+  return false;
+}
+
+function createStagedPublishDir(plan) {
+  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matsci-release-'));
+
+  fs.cpSync(path.join(cwd, 'dist'), path.join(stageDir, 'dist'), {
+    recursive: true,
+    filter: (sourcePath) => !sourcePath.endsWith('.map'),
+  });
+
+  for (const filename of ['README.md', 'README.zh-CN.md', 'LICENSE', 'CHANGELOG.md']) {
+    const src = path.join(cwd, filename);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(stageDir, filename));
+    }
+  }
+
+  const stagedPkg = structuredClone(pkg);
+  stagedPkg.name = plan.packageName;
+  stagedPkg.publishConfig = {
+    registry: plan.registry,
+    ...(plan.access ? { access: plan.access } : {}),
+  };
+
+  if (stagedPkg.scripts && 'prepack' in stagedPkg.scripts) {
+    delete stagedPkg.scripts.prepack;
+  }
+
+  writeJson(path.join(stageDir, 'package.json'), stagedPkg);
+  return stageDir;
+}
+
+function buildNpmPublishArgs(plan, { cacheDir, ignoreScripts }) {
+  const args = ['publish', '--registry', plan.registry, '--cache', cacheDir];
+
+  if (ignoreScripts) {
+    args.push('--ignore-scripts');
+  }
+  if (plan.access) {
+    args.push('--access', plan.access);
+  }
+  if (plan.tag) {
+    args.push('--tag', plan.tag);
+  }
+  if (plan.provenance) {
+    args.push('--provenance');
+  }
+  if (plan.userconfig) {
+    args.push('--userconfig', plan.userconfig);
+  }
+  if (plan.dryRun) {
+    args.push('--dry-run');
+  }
+
+  return args;
+}
+
+function rewritePackageScope(packageName, scope) {
+  const normalizedScope = scope.startsWith('@') ? scope : `@${scope}`;
+  const unscopedName = packageName.startsWith('@') ? packageName.split('/').slice(1).join('/') : packageName;
+  return `${normalizedScope}/${unscopedName}`;
+}
+
+function resolveOptionalFilePath(filePath, label) {
+  if (!filePath) {
+    return '';
+  }
+
+  const resolved = path.resolve(cwd, filePath);
+  if (!fs.existsSync(resolved)) {
+    throw new Error(`Configured ${label} file not found: ${resolved}`);
+  }
+  return resolved;
+}
+
+function normalizeRegistry(url) {
+  return String(url || '').replace(/\/+$/, '');
+}
+
+function getEnv(key) {
+  const value = process.env[key] ?? localEnv[key];
+  return value && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function loadDotEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) {
+    return {};
+  }
+
+  const env = {};
+  const content = fs.readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) {
+      continue;
+    }
+
+    const eqIndex = line.indexOf('=');
+    if (eqIndex === -1) {
+      continue;
+    }
+
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    if (key) {
+      env[key] = value;
+    }
+  }
+
+  return env;
 }
 
 function writeChangelog({ currentVersion, nextVersion, options }) {
@@ -280,9 +496,9 @@ function runPackageManagerScript(scriptName) {
   runCommand('npm', ['run', scriptName]);
 }
 
-function runCommand(commandName, args) {
+function runCommand(commandName, args, { workdir = cwd } = {}) {
   const result = spawnSync(commandName, args, {
-    cwd,
+    cwd: workdir,
     stdio: 'inherit',
     shell: false,
   });
@@ -310,9 +526,14 @@ function tryRunCommand(commandName, args) {
 function parseArgs(args) {
   const positionalValues = [];
   const parsedOptions = {};
+  const booleanFlags = new Set(['dry-run', 'allow-dirty', 'skip-checks', 'provenance']);
 
   for (let index = 0; index < args.length; index += 1) {
     const value = args[index];
+
+    if (value === '--') {
+      continue;
+    }
 
     if (!value.startsWith('--')) {
       positionalValues.push(value);
@@ -320,7 +541,7 @@ function parseArgs(args) {
     }
 
     const optionName = value.slice(2);
-    if (['dry-run', 'allow-dirty', 'skip-checks'].includes(optionName)) {
+    if (booleanFlags.has(optionName)) {
       parsedOptions[camelCase(optionName)] = true;
       continue;
     }
@@ -354,21 +575,41 @@ function printSummary(title, info) {
   console.log(`- changelog: ${path.relative(cwd, changelogPath)}`);
 }
 
+function printPublishSummary(plan, staged) {
+  console.log('\nPublish plan');
+  console.log(`- target: ${plan.target}`);
+  console.log(`- package: ${plan.packageName}@${plan.version}`);
+  console.log(`- registry: ${plan.registry}`);
+  console.log(`- access: ${plan.access || '(registry default)'}`);
+  console.log(`- dist-tag: ${plan.tag || 'latest'}`);
+  console.log(`- provenance: ${plan.provenance ? 'yes' : 'no'}`);
+  console.log(`- mode: ${staged ? 'staged temp dir' : 'direct workspace'}`);
+  console.log(`- dry run: ${plan.dryRun ? 'yes' : 'no'}`);
+}
+
 function printHelp() {
   console.log(`
 Usage:
   pnpm release:prepare <version|patch|minor|major|prepatch|preminor|premajor|prerelease> [--notes "..."] [--notes-file path]
-  pnpm release:publish [--tag beta] [--dry-run] [--skip-checks]
-  pnpm release <version-target> [--notes "..."] [--notes-file path] [--tag beta]
+  pnpm release:publish:npm [--tag beta] [--provenance] [--dry-run] [--skip-checks]
+  pnpm release:publish:mirror [--tag beta] [--dry-run] [--skip-checks]
+  pnpm release <version-target> [--target npm|mirror] [--notes "..."] [--notes-file path] [--tag beta]
 
 Options:
-  --notes        Inline release notes. Multiple lines become multiple bullets.
-  --notes-file   Path to a markdown or text file with release notes.
-  --preid        Prerelease identifier, default: rc
-  --tag          npm dist-tag for publish, for example beta
-  --dry-run      Preview writes or npm publish without sending the package
-  --allow-dirty  Allow running release prep with uncommitted changes
-  --skip-checks  Skip typecheck, test, and build during publish
+  --target        Publish target: npm (default) or mirror
+  --registry      Override target npm registry URL
+  --scope         Override npm scope when publishing (e.g. @internal)
+  --package-name  Override full package name when publishing
+  --access        npm publish access level (public | restricted)
+  --userconfig    Path to a dedicated .npmrc file for authentication
+  --provenance    Generate npm provenance attestation (public GitHub Actions)
+  --notes         Inline release notes. Multiple lines become multiple bullets.
+  --notes-file    Path to a markdown or text file with release notes.
+  --preid         Prerelease identifier, default: rc
+  --tag           npm dist-tag for publish, for example beta
+  --dry-run       Preview writes or npm publish without sending the package
+  --allow-dirty   Allow running release commands with uncommitted changes
+  --skip-checks   Skip typecheck, test, and build during publish
 `);
 }
 

@@ -9,6 +9,9 @@ node_modules
 dist
 .npm-cache
 .npmrc
+.npmrc.npm
+.npmrc.mirror
+.env.publish.local
 docs/*
 !docs/
 !docs/matsci-crystal-viewer-kit-technical-specification.md

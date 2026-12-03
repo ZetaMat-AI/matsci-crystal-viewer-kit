@@ -4,14 +4,14 @@ All notable changes to this package will be documented in this file.
 
 ## 0.3.2 - 2026-12-03
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - feat(scene): 支持通过可选 highlights prop 开启原子与场景对象的多点轮廓高亮，默认关闭且不重建场景与重置视角
 
 
 ## 0.3.1 - 2026-10-28
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix(scene): 坐标轴使用固定比例重建并隐藏 tooltip 箭头
 - chore(release): 发布 v0.3.0
@@ -29,7 +29,7 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.3.0 - 2026-10-27
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - feat!: migrate primitives from Radix UI to Base UI
 - fix(选择框): 修复屏幕空间选择框尺寸跟随异常
@@ -45,14 +45,14 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.2.5 - 2026-10-07
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - Fix screen-space selection box sizing so it follows the selected atom or object.
 
 
 ## 0.2.4 - 2026-09-16
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - 修复场景重建后 inset 坐标轴仍引用已销毁对象的问题
 - 修复在展示选中原子模式下取消选择后 inset 坐标轴异常变细的问题
@@ -60,14 +60,14 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.2.3 - 2026-08-27
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - Improve stable crystal selection and preserve per-instance rendering colors.
 
 
 ## 0.2.2 - 2026-08-20
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - Instance-aware selection and hover highlighting
 - Batched atom and bond rendering with preserved per-instance colors
@@ -76,28 +76,28 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.2.1 - 2026-08-13
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix: keep the crystal settings panel open when a portaled Select menu is dismissed inside it; fix: improve settings-panel scrollbar visibility in light and dark themes
 
 
 ## 0.2.0 - 2026-08-13
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix: keep crystal settings panel stable around portaled select interactions
 
 
 ## 0.1.8 - 2026-08-13
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix: keep scene settings open while selecting from portaled menus
 
 
 ## 0.1.7 - 2026-08-13
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - Upgrade use-resize-observer to v10 for React 19 compatibility
 - Use the v10 named resize observer hook export
@@ -105,21 +105,21 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.1.6 - 2026-08-10
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - 批量渲染与交互性能优化；完善场景资源生命周期释放和多轮性能基准报告
 
 
 ## 0.1.5 - 2026-08-09
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - 新增性能基准页面和多轮对照测试数据
 
 
 ## 0.1.4 - 2026-08-07
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - Fix stale atom highlight when moving directly between atoms
 - Coalesce camera state updates during interaction and skip duplicate updates
@@ -127,7 +127,7 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.1.3 - 2026-08-06
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix(Scene): 修复隐藏轴 inset 时未重绘主视口的问题
 - release: bump version to 0.1.2 and update changelog
@@ -147,14 +147,14 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.1.2 - 2026-08-05
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - feat(crystal-viewer): add adaptive orthographic camera projection for 4:3 embedded and fullscreen viewports
 
 
 ## 0.1.1 - 2026-06-24
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - optimize scene lifecycle to avoid fullscreen remounts and resize regressions
 - reduce runtime render overhead with cached outline and shared geometry/material reuse
@@ -163,14 +163,14 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.1.0 - 2026-05-14
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - Documented architecture, API, usage, and styling in Chinese
 
 
 ## 0.0.5 - 2026-05-13
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix(crystal-viewer): 修复全屏弹窗与场景重挂载问题，调整面板与工具栏样式
 - chore: 发布v0.0.3版本并更新变更日志
@@ -179,7 +179,7 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.0.4 - 2026-05-13
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - fix: 修复 fullscreen overlay 和 scene remount 行为
 - fix: 调整 settings panel 与 toolkit 样式覆盖
@@ -187,14 +187,14 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.0.3 - 2026-05-12
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - feat: 初始化晶体结构查看器套件并发布v0.0.2
 
 
 ## 0.0.2 - 2026-05-11
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
 - 修复 style.css 出包后的样式资源路径
 - 抽离后的晶体结构 Viewer 正式独立发布
@@ -203,8 +203,8 @@ Package: `@gnosys/matsci-crystal-viewer-kit`
 
 ## 0.0.1 - 2026-05-11
 
-Package: `@gnosys/matsci-crystal-viewer-kit`
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
 
-- 初始 @gnosys 发布
+- 初始版本发布
 - 抽离晶体结构 Viewer 主路径
 - 移除 legacy vis-network graph wrapper

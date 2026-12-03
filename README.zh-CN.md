@@ -2,7 +2,7 @@
 
 [中文](./README.zh-CN.md) | [English](./README.md)
 
-`@gnosys/matsci-crystal-viewer-kit` 是一个面向材料结构展示场景的 React + Three.js 组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
+`@zetamat-ai/matsci-crystal-viewer-kit` 是一个面向材料结构展示场景的 React + Three.js 组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
 
 ![交互式晶体结构展示](./src/stories/assets/crystal-structure-viewer.png)
 
@@ -19,7 +19,7 @@
 典型安装方式：
 
 ```bash
-pnpm add @gnosys/matsci-crystal-viewer-kit@0.2.1 --save-exact
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
 ```
 
 它不是一个“页面级应用组件集合”，而是一个专注于晶体结构可视化的底层能力包。你可以把它理解为：
@@ -125,7 +125,7 @@ pnpm add @gnosys/matsci-crystal-viewer-kit@0.2.1 --save-exact
 如果没有接入，需要先在本地自行打包后再使用。
 
 ```bash
-pnpm add @gnosys/matsci-crystal-viewer-kit
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit
 ```
 
 当前 `peerDependencies`：
@@ -140,7 +140,7 @@ pnpm add @gnosys/matsci-crystal-viewer-kit
 样式引入方式：
 
 ```ts
-import '@gnosys/matsci-crystal-viewer-kit/style.css';
+import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 ```
 
 ## 对外导出
@@ -169,8 +169,8 @@ import '@gnosys/matsci-crystal-viewer-kit/style.css';
 import {
   CameraContextProvider,
   CrystalToolkitScene,
-} from '@gnosys/matsci-crystal-viewer-kit';
-import '@gnosys/matsci-crystal-viewer-kit/style.css';
+} from '@zetamat-ai/matsci-crystal-viewer-kit';
+import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 
 type ViewerProps = {
   sceneJson: any;
@@ -814,7 +814,7 @@ flowchart TD
 样式入口：
 
 ```ts
-import '@gnosys/matsci-crystal-viewer-kit/style.css';
+import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 ```
 
 这个包的样式是 package-local 的，目标不是替换宿主全局样式，而是为 viewer 提供一套稳定可覆盖的局部视觉系统。
@@ -954,19 +954,22 @@ pnpm release:pack
 
 ```bash
 pnpm release:prepare patch
-pnpm release:prepare 0.2.0 --notes "Initial @gnosys release"
-pnpm release:publish
+pnpm release:prepare 0.3.3 --notes "Describe the release"
+pnpm release:publish:npm
+pnpm release:publish:mirror
 pnpm release minor --notes-file ./release-notes.md
 ```
 
+- **开源版发布到 npm（`@zetamat-ai/matsci-crystal-viewer-kit`）**：推荐通过 GitHub Actions（`.github/workflows/publish-npm.yml`）自动发布——推送与 `package.json` 版本一致的 tag（如 `v0.3.3`）或在 Actions 页面手动触发。
+- **发布到自定义/私有镜像源**：复制 `.env.publish.example` 为 `.env.publish.local`（已被 `.gitignore` 忽略），配置 `MIRROR_REGISTRY`、`MIRROR_SCOPE`、`MIRROR_NPMRC` 后执行 `pnpm release:publish:mirror`。
+
 发布脚本会处理：
 
-- 版本号更新
-- `CHANGELOG.md` 追加
-- 构建与发布前检查
-- registry 发布
+- 版本号更新与 `CHANGELOG.md` 追加
+- 发布前检查（`typecheck` / `test` / `build`）
+- 临时目录打包发布，避免修改或污染仓库内的 `package.json` 与本地 `.npmrc`
 
-registry 配置见 [package.json](./package.json)。
+默认开源 registry 配置见 [package.json](./package.json)。
 
 ## Contributing
 

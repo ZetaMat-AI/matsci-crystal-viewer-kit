@@ -467,7 +467,7 @@ pnpm storybook
 组件库当前发布到团队私有 npm registry 的固定版本：
 
 ```json
-"@gnosys/matsci-crystal-viewer-kit": "0.1.6"
+"@zetamat-ai/matsci-crystal-viewer-kit": "0.1.6"
 ```
 
 当前版本包含组件库构建后发布的 `dist/index.js`、`dist/index.d.ts` 和 `dist/style.css`。修改组件库 `src` 后，应先执行检查、构建并递增版本：
@@ -484,7 +484,7 @@ pnpm release:publish
 宿主应用更新依赖版本并重新安装：
 
 ```bash
-pnpm add @gnosys/matsci-crystal-viewer-kit@<new-version> --save-exact
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit@<new-version> --save-exact
 pnpm install
 ```
 

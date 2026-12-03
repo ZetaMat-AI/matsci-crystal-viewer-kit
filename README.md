@@ -2,7 +2,7 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
-`@gnosys/matsci-crystal-viewer-kit` is a React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials applications.
+`@zetamat-ai/matsci-crystal-viewer-kit` is a React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials applications.
 
 ![Interactive crystal structure visualization](./src/stories/assets/crystal-structure-viewer.png)
 
@@ -17,7 +17,7 @@ Contributions are welcome, especially for bug fixes, documentation improvements,
 The package is currently published to the team's private npm registry for internal projects. The current published version is `0.2.1`.
 
 ```bash
-pnpm add @gnosys/matsci-crystal-viewer-kit@0.2.1 --save-exact
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit@0.2.1 --save-exact
 ```
 
 It is a focused visualization capability package, not a page-level application component collection. It can be understood as:
@@ -117,7 +117,7 @@ This makes the package a reusable foundation for crystal-structure visualization
 If the private registry is configured for the host project:
 
 ```bash
-pnpm add @gnosys/matsci-crystal-viewer-kit
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit
 ```
 
 Peer dependencies:
@@ -131,7 +131,7 @@ The host owns these dependencies so that one React and Three.js runtime is share
 Import the package stylesheet:
 
 ```ts
-import '@gnosys/matsci-crystal-viewer-kit/style.css';
+import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 ```
 
 ## Public Exports
@@ -154,8 +154,8 @@ Most host applications use `CrystalToolkitScene`, `CrystalToolkitAnimationScene`
 import {
   CameraContextProvider,
   CrystalToolkitScene,
-} from '@gnosys/matsci-crystal-viewer-kit';
-import '@gnosys/matsci-crystal-viewer-kit/style.css';
+} from '@zetamat-ai/matsci-crystal-viewer-kit';
+import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 
 type ViewerProps = {
   sceneJson: unknown;
@@ -400,7 +400,7 @@ Image capture and scene export requests can originate from the toolbar or from h
 
 ## Styling and Host Overrides
 
-The package exposes CSS from `@gnosys/matsci-crystal-viewer-kit/style.css`. Host applications can apply scoped overrides to match their product themes and layout rules.
+The package exposes CSS from `@zetamat-ai/matsci-crystal-viewer-kit/style.css`. Host applications can apply scoped overrides to match their product themes and layout rules.
 
 Recommended host responsibilities:
 
@@ -465,12 +465,16 @@ Common commands:
 
 ```bash
 pnpm release:prepare patch
-pnpm release:prepare 0.2.2 --notes "Describe the release"
-pnpm release:publish
+pnpm release:prepare 0.3.3 --notes "Describe the release"
+pnpm release:publish:npm
+pnpm release:publish:mirror
 pnpm release minor --notes-file ./release-notes.md
 ```
 
-The release script updates the version, writes `CHANGELOG.md`, runs build and pre-publish checks, and publishes to the configured registry. See [package.json](./package.json) for the active registry configuration.
+- **Open-source npm release (`@zetamat-ai/matsci-crystal-viewer-kit`)**: Recommended via GitHub Actions (`.github/workflows/publish-npm.yml`) by pushing a version tag `v<version>` (matching `package.json`) or triggering the workflow manually.
+- **Custom/private mirror release**: Copy `.env.publish.example` to `.env.publish.local` (gitignored), configure `MIRROR_REGISTRY` / `MIRROR_SCOPE` / `MIRROR_NPMRC`, and run `pnpm release:publish:mirror`.
+
+The release script updates the version, writes `CHANGELOG.md`, runs build and pre-publish checks, and publishes via a clean staging directory without mutating the repository's `package.json`. See [package.json](./package.json) for the default public npm configuration.
 
 ## Contributing
 
