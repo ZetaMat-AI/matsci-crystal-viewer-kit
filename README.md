@@ -3,10 +3,13 @@
 [English](./README.md) | [中文](./README.zh-CN.md)
 
 [![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-crystal-viewer-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
+[![Live Demo](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785.svg)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 `@zetamat-ai/matsci-crystal-viewer-kit` is an open-source React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials science applications.
+
+- **Interactive Storybook Demo**: https://zetamat-ai.github.io/matsci-crystal-viewer-kit/
 
 ![Interactive crystal structure visualization](./src/stories/assets/crystal-structure-viewer.png)
 

@@ -3,10 +3,13 @@
 [中文](./README.zh-CN.md) | [English](./README.md)
 
 [![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-crystal-viewer-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
+[![Live Demo](https://img.shields.io/badge/Storybook-%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-ff4785.svg)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.zh-CN.md)
 
 `@zetamat-ai/matsci-crystal-viewer-kit` 是一个面向材料科学展示场景的开源 React + Three.js 晶体结构可视化组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
+
+- **在线 Storybook 演示**：https://zetamat-ai.github.io/matsci-crystal-viewer-kit/
 
 ![交互式晶体结构展示](./src/stories/assets/crystal-structure-viewer.png)
 
