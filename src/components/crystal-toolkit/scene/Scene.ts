@@ -29,6 +29,12 @@ import {
   type SelectionController,
   type SelectionPersistence
 } from './selection-controller';
+import {
+  createHighlightController,
+  HIGHLIGHTS_GROUP_NAME,
+  type HighlightController,
+  type SceneHighlightsProp
+} from './highlight-controller';
 import { buildSceneGraph } from './scene-graph';
 import {
   applyOrthographicCameraFrame,
@@ -89,6 +95,8 @@ export default class Scene {
   private outline!: OutlineEffect;
   private outlineScene = new THREE.Scene();
   private selectionController: SelectionController<SceneJsonLike>;
+  private highlightController!: HighlightController;
+  private currentHighlights: SceneHighlightsProp | undefined = undefined;
 
   private threeUUIDTojsonObject: Record<string, SceneJsonLike> = {};
   private computeIdToThree: { [id: string]: THREE.Object3D } = {};
@@ -396,6 +404,11 @@ export default class Scene {
       return;
     }
 
+    if (this.highlightController?.shouldSuppressSelectionIndicator()) {
+      this.clearScreenSelectionIndicators();
+      return;
+    }
+
     const selectionLayer = this.screenSelectionLayer;
     const selectedObjects = this.selectionController.getOutlineChildren();
     if (selectedObjects.length === 0) {
@@ -605,6 +618,7 @@ export default class Scene {
     this.clickCallback = clickCallback;
     (this.outlineScene as any).autoUpdate = false;
     this.selectionController = createSelectionController(this.outlineScene);
+    this.highlightController = createHighlightController(this.scene);
     const isPhonon = sceneJson?.app === 'phonon';
     this.animationHelper = isPhonon
       ? createPhononAnimationController(
@@ -730,6 +744,7 @@ export default class Scene {
     this.animationHelper.reset();
     this.objectRegistry.reset();
     this.objectBuilder.resetLabelCount();
+    this.highlightController?.clear();
     this.threeUUIDTojsonObject = {};
     this.computeIdToThree = {};
     const outlinedObjectIds = this.selectionController.prepareForSceneReplacement();
@@ -740,10 +755,42 @@ export default class Scene {
   private rebuildObjectNameIndex() {
     this.objectNameIndex.clear();
     this.scene.traverse((object) => {
-      if (object.name && !this.objectNameIndex.has(object.name)) {
+      if (
+        object.name &&
+        object.name !== HIGHLIGHTS_GROUP_NAME &&
+        !this.objectNameIndex.has(object.name)
+      ) {
         this.objectNameIndex.set(object.name, object);
       }
     });
+  }
+
+  private syncHighlights() {
+    if (!this.highlightController) {
+      return;
+    }
+    this.highlightController.sync(this.currentHighlights, {
+      threeUUIDToJsonObject: this.threeUUIDTojsonObject,
+      computeIdToThree: this.computeIdToThree,
+      objectNameIndex: this.objectNameIndex,
+      sphereScale: this.settings.sphereScale
+    });
+    if (this.highlightController.shouldSuppressSelectionIndicator()) {
+      this.clearScreenSelectionIndicators();
+    }
+  }
+
+  public setHighlights(highlights?: SceneHighlightsProp) {
+    if (this.destroyed || !this.scene) {
+      return;
+    }
+    const wasEnabled = this.highlightController?.isEnabled() ?? false;
+    this.currentHighlights = highlights;
+    if (!wasEnabled && (highlights === undefined || highlights === false)) {
+      return;
+    }
+    this.syncHighlights();
+    this.renderScene();
   }
 
   private restorePreviousSelection(outlinedObjectIds: SelectionPersistence[]) {
@@ -843,6 +890,9 @@ export default class Scene {
     this.rebuildObjectNameIndex();
     this.setupCamera(rootObject);
     this.restorePreviousSelection(outlinedObject);
+    if (this.currentHighlights !== undefined) {
+      this.syncHighlights();
+    }
     this.renderBackgroundSnapshotIfNeeded();
     this.syncInsetWithCurrentScene();
     this.buildAnimationsForScene(objectIdsToAnimate);
@@ -932,7 +982,11 @@ export default class Scene {
 
     this.renderer.render(this.scene, this.camera);
 
-    if (this.outline && this.outlineScene.children.length > 0) {
+    if (
+      this.outline &&
+      this.outlineScene.children.length > 0 &&
+      !this.highlightController?.shouldSuppressSelectionIndicator()
+    ) {
       this.outline.renderOutline(this.outlineScene, this.camera);
     }
     this.labelRenderer.render(this.scene, this.camera);
@@ -978,6 +1032,9 @@ export default class Scene {
     });
     if (this.selectionController.removeInvisibleSelections((id) => this.computeIdToThree[id])) {
       this.outlineDirty = true;
+    }
+    if (this.highlightController?.isEnabled()) {
+      this.syncHighlights();
     }
     this.renderScene();
   }
@@ -1031,6 +1088,7 @@ export default class Scene {
     this.destroyDebugHelper();
     this.inset?.onDestroy();
     this.selectionController.destroy();
+    this.highlightController?.destroy();
     this.interactionController?.dispose();
     this.interactionController = null;
     this.controlsController?.dispose();

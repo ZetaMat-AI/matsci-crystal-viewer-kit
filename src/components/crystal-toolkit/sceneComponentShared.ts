@@ -19,6 +19,7 @@ import {
 } from './CameraContextProvider/camera-reducer';
 import { ExportType } from './scene/constants';
 import { SceneJsonObject } from './scene/scene-types';
+import type { SceneHighlightsProp } from './scene/highlight-controller';
 import Scene from './scene/Scene';
 import { ScenePosition } from './scene/inset-helper';
 import { subscribe, type Subscription } from './scene/download-event';
@@ -61,6 +62,7 @@ type UseSceneSharedEffectsConfig = {
   debug?: boolean;
   data: any;
   toggleVisibility?: any;
+  highlights?: SceneHighlightsProp;
   inletSize?: number;
   inletPadding?: number;
   axisView?: string;
@@ -328,6 +330,7 @@ export const useSceneSharedEffects = ({
   debug,
   data,
   toggleVisibility,
+  highlights,
   inletSize,
   inletPadding,
   axisView,
@@ -369,6 +372,13 @@ export const useSceneSharedEffects = ({
     }
     scene.current.toggleVisibility(toggleVisibility as any);
   }, [scene, toggleVisibility]);
+
+  useEffect(() => {
+    if (!scene.current) {
+      return;
+    }
+    scene.current.setHighlights?.(highlights);
+  }, [highlights, scene]);
 
   useEffect(() => {
     if (!scene.current) {

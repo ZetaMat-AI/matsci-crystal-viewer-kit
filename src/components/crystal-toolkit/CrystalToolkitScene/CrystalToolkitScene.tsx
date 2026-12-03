@@ -6,6 +6,7 @@ import React, {
   useState
 } from 'react';
 import Scene from '../scene/Scene';
+import type { SceneHighlightsProp } from '../scene/highlight-controller';
 import {
   AnimationStyle,
   DEBUG_STYLE,
@@ -112,6 +113,11 @@ export interface CrystalToolkitSceneProps {
    * and 0 to hide it.
    */
   toggleVisibility?: any;
+  /**
+   * Opt-in controlled multi-point highlights for atom sites or scene objects.
+   * Disabled by default when omitted or set to `false` / `{ enabled: false }`.
+   */
+  highlights?: SceneHighlightsProp;
   /**
    * File type to be downloaded as an image. Either png or dae
    */
@@ -363,6 +369,7 @@ export const CrystalToolkitScene: React.FC<CrystalToolkitSceneProps> = ({
     debug: props.debug,
     data: props.data,
     toggleVisibility: props.toggleVisibility,
+    highlights: props.highlights,
     inletSize: props.inletSize,
     inletPadding: props.inletPadding,
     axisView: props.axisView,

@@ -14,6 +14,7 @@ const sceneApi = vi.hoisted(() => ({
   enableDebug: vi.fn(),
   addToScene: vi.fn(),
   toggleVisibility: vi.fn(),
+  setHighlights: vi.fn(),
   updateInsetSettings: vi.fn(),
   updateCamera: vi.fn(),
   updateAnimationStyle: vi.fn(),
@@ -282,5 +283,34 @@ describe('CrystalToolkitScene', () => {
     await user.hover(expandButton!);
 
     expect((await screen.findAllByText('Enter immersive mode')).length).toBeGreaterThan(0);
+  });
+
+  it('forwards opt-in highlights prop to scene runtime', async () => {
+    const highlights = { siteIndices: [0, 2] };
+    const { rerender } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+    expect(sceneApi.setHighlights).toHaveBeenCalledWith(undefined);
+
+    rerender(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        highlights={highlights}
+      />
+    );
+
+    expect(sceneApi.setHighlights).toHaveBeenLastCalledWith(highlights);
   });
 });
