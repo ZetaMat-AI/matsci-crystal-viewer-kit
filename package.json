@@ -35,11 +35,27 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
-    "./style.css": "./dist/style.css"
+    "./viewer": {
+      "import": "./dist/viewer.js",
+      "types": "./dist/viewer.d.ts"
+    },
+    "./animation": {
+      "import": "./dist/animation.js",
+      "types": "./dist/animation.d.ts"
+    },
+    "./scene": {
+      "import": "./dist/scene.js",
+      "types": "./dist/scene.d.ts"
+    },
+    "./style.css": "./dist/style.css",
+    "./llms.txt": "./llms.txt",
+    "./scene-schema.json": "./scene-schema.json"
   },
   "files": [
     "dist",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    "llms.txt",
+    "scene-schema.json"
   ],
   "sideEffects": [
     "**/*.css"
@@ -49,7 +65,8 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && rollup -c && node scripts/prepare-style-assets.mjs",
+    "build": "node scripts/clean-dist.mjs && rollup -c && node scripts/prepare-style-assets.mjs && node scripts/generate-agent-assets.mjs --sync-root",
+    "build:agent-assets": "node scripts/generate-agent-assets.mjs --sync-root",
     "check": "npm run typecheck && npm run test && npm run build",
     "clean": "node scripts/clean-dist.mjs",
     "prepack": "npm run build",
@@ -66,19 +83,17 @@
     "storybook": "storybook dev -p 6006",
     "benchmark:legacy:once": "node scripts/run-legacy-reference-benchmark.mjs",
     "benchmark:many-round": "node scripts/run-many-round-benchmark.mjs",
-    "build-storybook": "STORYBOOK_EXCLUDE_BENCHMARKS=1 storybook build"
+    "build-storybook": "STORYBOOK_EXCLUDE_BENCHMARKS=1 storybook build && node scripts/generate-agent-assets.mjs --out storybook-static"
   },
   "peerDependencies": {
     "react": ">=18 <20",
     "react-dom": ">=18 <20",
-    "three": "^0.163.0"
+    "three": ">=0.163.0 <0.190.0"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "clsx": "^2.1.1",
-    "d3-color": "^3.1.0",
     "lucide-react": "^0.539.0",
-    "svgtodatauri": "^0.0.0",
     "use-resize-observer": "^10.0.0"
   },
   "devDependencies": {
@@ -89,11 +104,10 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^15.0.7",
     "@testing-library/user-event": "^14.6.1",
-    "@types/d3-color": "^3.1.3",
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "19.2.4",
-    "@types/three": "^0.163.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.2.0",
     "jsdom": "^24.1.3",
     "playwright": "1.61.1",
@@ -103,7 +117,7 @@
     "rollup-plugin-dts": "^6.4.0",
     "rollup-plugin-postcss": "^4.0.2",
     "storybook": "^10.4.6",
-    "three": "^0.163.0",
+    "three": "^0.187.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.2",
     "vitest": "^4.1.4"

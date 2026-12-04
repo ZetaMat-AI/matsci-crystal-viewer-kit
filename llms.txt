@@ -1,0 +1,65 @@
+# @zetamat-ai/matsci-crystal-viewer-kit
+
+> Modern, high-performance React and Three.js 3D crystal structure viewer toolkit for materials science applications (v0.3.2, MIT License). Extracted from matsci-ui (derived from Materials Project mp-react-components) with modern React 18/19, TypeScript, ESM, instanced rendering, multi-point atom highlights, and scoped CSS styling.
+
+## Install
+
+```bash
+pnpm add @zetamat-ai/matsci-crystal-viewer-kit three react react-dom
+```
+
+Peer dependencies: `react >=18 <20`, `react-dom >=18 <20`, `three ^0.163.0`.
+
+## Subpath Exports
+
+- `@zetamat-ai/matsci-crystal-viewer-kit`: Full package root export (all viewer components, Scene runtime, types, and default texts)
+- `@zetamat-ai/matsci-crystal-viewer-kit/viewer`: Lightweight static crystal viewer entry (`CrystalToolkitScene`, `CameraContextProvider`, highlights & text types)
+- `@zetamat-ai/matsci-crystal-viewer-kit/animation`: Animated trajectory and phonon viewers (`CrystalToolkitAnimationScene`, `PhononAnimationScene`, `AnimationStyle`)
+- `@zetamat-ai/matsci-crystal-viewer-kit/scene`: Framework-agnostic Three.js `Scene` engine, export helpers, and constants
+- `@zetamat-ai/matsci-crystal-viewer-kit/style.css`: Required package stylesheet (scoped CSS, no Less required)
+- `@zetamat-ai/matsci-crystal-viewer-kit/llms.txt`: This concise LLM guide (bundled inside npm package)
+- `@zetamat-ai/matsci-crystal-viewer-kit/scene-schema.json`: Machine-readable JSON Schema for `Scene JSON` and `highlights`
+
+## Minimal React Example
+
+```tsx
+import { CameraContextProvider, CrystalToolkitScene } from '@zetamat-ai/matsci-crystal-viewer-kit/viewer';
+import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
+
+export function CrystalViewer({ sceneJson }: { sceneJson: Record<string, unknown> }) {
+  return (
+    <CameraContextProvider>
+      <CrystalToolkitScene
+        data={sceneJson}
+        sceneSize="100%"
+        settings={{ background: '#ffffff', staticScene: true, extractAxis: true, defaultZoom: 0.9 }}
+        axisView="SW"
+        highlights={{ siteIndices: [0, 2], style: { haloColor: '#2563eb' } }}
+        showControls
+      />
+    </CameraContextProvider>
+  );
+}
+```
+
+## AI Agent & Machine-Readable Resources
+
+- [Full LLM Context (llms-full.txt)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/llms-full.txt): Complete README, TypeScript prop definitions, highlights API, localization keys, and integration guidance in a single file
+- [Scene JSON Schema (scene-schema.json)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/scene-schema.json): JSON Schema for generating and validating crystal Scene JSON payloads and multi-point highlights
+- [Release Feed (rss.xml)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/rss.xml): RSS 2.0 changelog feed for tracking package releases
+
+## Interactive Storybook Demos
+
+- [Interactive Playground](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/overview-interactive-playground--interactive-playground): Switch crystal structures, scene layers, selection modes, themes, and click callbacks
+- [Multi-Point Atom Highlights](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/features-multi-point-highlights--multi-point-highlights): Controlled `highlights` prop with per-site colors, halos, and 3-axis rings
+- [Synchronized Multi-Viewer Camera](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/features-synchronized-multi-viewer-camera--synchronized-camera-comparison): Shared `CameraContextProvider` across side-by-side structures
+- [Animations & Phonons](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/features-animations-phonons--animations-and-phonons): `CrystalToolkitAnimationScene` and `PhononAnimationScene` playback & slider modes
+- [Custom Panels & Theming](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/features-custom-panels-theming--custom-panels-and-theming): Settings panel slot, `bottomPanel` legend, i18n `texts`, and dark/light CSS themes
+- [Real Crystal Structures Gallery](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/gallery-real-crystal-structures--real-structure-fixtures): 6 offline inorganic crystal structures
+- [Primitives & Surfaces](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/?path=/story/gallery-primitives-surfaces--primitives-and-surfaces): Atoms, polyhedra, and 3D Fermi surface mesh
+
+## Links
+
+- [GitHub Repository](https://github.com/ZetaMat-AI/matsci-crystal-viewer-kit)
+- [npm Package](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
+- [Companion Package: @zetamat-ai/matsci-search-periodic-kit](https://github.com/ZetaMat-AI/matsci-search-periodic-kit)

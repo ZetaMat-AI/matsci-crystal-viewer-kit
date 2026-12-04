@@ -116,18 +116,28 @@ export class ThreeBuilder {
   private headGeometryCache = new Map<string, THREE.ConeGeometry>();
   private cubeGeometryCache = new Map<string, THREE.BoxGeometry>();
   private materialCache = new Map<string, MaterialCacheEntry>();
+  private materialKeyPrefix: string;
   private labelCount = 0;
 
-  constructor(private settings: BuilderSettings) {}
+  constructor(private settings: BuilderSettings) {
+    this.materialKeyPrefix = this.buildMaterialKeyPrefix(settings);
+  }
+
+  private buildMaterialKeyPrefix(settings: BuilderSettings) {
+    return JSON.stringify([
+      settings.renderer,
+      settings.material?.type,
+      settings.material?.parameters
+    ]);
+  }
+
+  public updateSettings(nextSettings: BuilderSettings) {
+    this.settings = nextSettings;
+    this.materialKeyPrefix = this.buildMaterialKeyPrefix(nextSettings);
+  }
 
   private getMaterialCacheKey(color: string, opacity: number) {
-    return JSON.stringify({
-      renderer: this.settings.renderer,
-      materialType: this.settings.material.type,
-      materialParameters: this.settings.material.parameters,
-      color,
-      opacity
-    });
+    return `${this.materialKeyPrefix}:${color}:${opacity}`;
   }
 
   private getSphereGeometryCacheKey(radius: number, phiStart: number, phiEnd: number) {

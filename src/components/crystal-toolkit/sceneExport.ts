@@ -1,7 +1,4 @@
-import toDataUrl from 'svgtodatauri';
 import { WebGLRenderer } from 'three';
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
-import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js';
 import { ExportType } from './scene/constants';
 import Scene from './scene/Scene';
 import { downloadBlob } from '../../utils/download';
@@ -28,7 +25,7 @@ function ensureExtension(filename: string, extension: string) {
     : `${filename}.${extension}`;
 }
 
-function resolveExportFilename(
+export function resolveExportFilename(
   filetype: ExportType,
   naming: SceneExportNamingOptions = {},
   filenameOverride?: string
@@ -52,7 +49,55 @@ function resolveExportFilename(
   return `${DEFAULT_EXPORT_BASENAME}.${extension}`;
 }
 
-const setPngData = (
+function serializeSvgToDataUrl(svgElement: SVGElement): string {
+  const serialized =
+    typeof XMLSerializer !== 'undefined'
+      ? new XMLSerializer().serializeToString(svgElement)
+      : svgElement.outerHTML;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
+}
+
+async function svgElementToPngDataUrl(svgElement: SVGElement): Promise<string> {
+  const svgDataUrl = serializeSvgToDataUrl(svgElement);
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return svgDataUrl;
+  }
+
+  const width =
+    svgElement.clientWidth ||
+    Number(svgElement.getAttribute('width')) ||
+    svgElement.getBoundingClientRect?.().width ||
+    500;
+  const height =
+    svgElement.clientHeight ||
+    Number(svgElement.getAttribute('height')) ||
+    svgElement.getBoundingClientRect?.().height ||
+    500;
+
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width));
+        canvas.height = Math.max(1, Math.round(height));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(svgDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(svgDataUrl);
+      }
+    };
+    img.onerror = () => resolve(svgDataUrl);
+    img.src = svgDataUrl;
+  });
+}
+
+const setPngData = async (
   sceneComponent: Scene,
   setProps: SetProps,
   naming: SceneExportNamingOptions = {},
@@ -72,40 +117,44 @@ const setPngData = (
   }
 
   sceneComponent.renderScene();
-  toDataUrl(renderer.domElement, 'image/png', {
-    callback: (imageData: string) => {
-      const imageDataTimestamp = Date.now();
-      setProps({ imageData, imageDataTimestamp, imageFilename });
-    }
-  });
+  const imageData = await svgElementToPngDataUrl(renderer.domElement);
+  const imageDataTimestamp = Date.now();
+  setProps({ imageData, imageDataTimestamp, imageFilename });
 };
 
-const downloadGltf = (
+const downloadGltf = async (
   sceneComponent: Scene,
   binary = false,
   naming: SceneExportNamingOptions = {},
   filenameOverride?: string
 ) => {
+  const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
   const gltfExporter = new GLTFExporter();
-  gltfExporter.parse(
-    sceneComponent.scene,
-    (gltf) => {
-      const blobPart: BlobPart = binary
-        ? gltf instanceof ArrayBuffer
-          ? gltf
-          : JSON.stringify(gltf)
-        : JSON.stringify(gltf);
-      const blob = new Blob([blobPart], {
-        type: binary ? 'model/gltf-binary' : 'model/vnd.gltf+json'
-      });
-      downloadBlob(
-        blob,
-        resolveExportFilename(binary ? ExportType.glb : ExportType.gltf, naming, filenameOverride)
-      );
-    },
-    () => null,
-    binary ? { binary: true } : undefined
-  );
+  await new Promise<void>((resolve, reject) => {
+    gltfExporter.parse(
+      sceneComponent.scene,
+      (gltf) => {
+        const blobPart: BlobPart = binary
+          ? gltf instanceof ArrayBuffer
+            ? gltf
+            : JSON.stringify(gltf)
+          : JSON.stringify(gltf);
+        const blob = new Blob([blobPart], {
+          type: binary ? 'model/gltf-binary' : 'model/vnd.gltf+json'
+        });
+        downloadBlob(
+          blob,
+          resolveExportFilename(binary ? ExportType.glb : ExportType.gltf, naming, filenameOverride)
+        );
+        resolve();
+      },
+      (error) => {
+        console.error('GLTF export failed:', error);
+        reject(error);
+      },
+      binary ? { binary: true } : undefined
+    );
+  });
 };
 
 const downloadUsdz = async (
@@ -113,6 +162,7 @@ const downloadUsdz = async (
   naming: SceneExportNamingOptions = {},
   filenameOverride?: string
 ) => {
+  const { USDZExporter } = await import('three/examples/jsm/exporters/USDZExporter.js');
   const usdzExporter = new USDZExporter();
   const arrayBuffer = (await usdzExporter.parse(sceneComponent.scene)) as unknown as ArrayBuffer;
   const blob = new Blob([arrayBuffer as unknown as BlobPart], { type: 'model/vnd.usdz+zip' });
@@ -121,23 +171,27 @@ const downloadUsdz = async (
 
 export const requestSceneExport = async (
   filetype: ExportType,
-  sceneComponent: Scene,
+  sceneComponent: Scene | null | undefined,
   setProps: SetProps,
   naming: SceneExportNamingOptions = {},
   filenameOverride?: string
 ) => {
+  if (!sceneComponent) {
+    return;
+  }
+
   switch (filetype) {
     case ExportType.png:
-      setPngData(sceneComponent, setProps, naming, filenameOverride);
+      await setPngData(sceneComponent, setProps, naming, filenameOverride);
       return;
     case ExportType.dae:
       console.warn('DAE export is no longer supported in the React 18 package.');
       return;
     case ExportType.gltf:
-      downloadGltf(sceneComponent, false, naming, filenameOverride);
+      await downloadGltf(sceneComponent, false, naming, filenameOverride);
       return;
     case ExportType.glb:
-      downloadGltf(sceneComponent, true, naming, filenameOverride);
+      await downloadGltf(sceneComponent, true, naming, filenameOverride);
       return;
     case ExportType.usdz:
       await downloadUsdz(sceneComponent, naming, filenameOverride);

@@ -162,7 +162,7 @@ export function SceneToolbar({
           {texts.downloadVisualizationAs}
         </Tooltip>
       )}
-      {showExportButton && (
+      {showExportButton && Boolean(fileOptions?.length) && (
         <Tooltip
           place="left"
           trigger={

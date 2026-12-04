@@ -15,6 +15,7 @@ const sceneApi = vi.hoisted(() => ({
   addToScene: vi.fn(),
   toggleVisibility: vi.fn(),
   setHighlights: vi.fn(),
+  updateSettings: vi.fn(() => false),
   updateInsetSettings: vi.fn(),
   updateCamera: vi.fn(),
   updateAnimationStyle: vi.fn(),
@@ -312,5 +313,67 @@ describe('CrystalToolkitScene', () => {
     );
 
     expect(sceneApi.setHighlights).toHaveBeenLastCalledWith(highlights);
+  });
+
+  it('updates settings incrementally without rebuilding the scene on inline objects', async () => {
+    const { rerender } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG, background: '#ffffff' }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+    expect(sceneApi.addToScene).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG, background: '#0f172a' }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+      />
+    );
+
+    expect(sceneApi.updateSettings).toHaveBeenCalledWith({
+      renderer: Renderer.SVG,
+      background: '#0f172a',
+    });
+    expect(sceneApi.addToScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the custom export button when no fileOptions are provided', async () => {
+    const { container } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+    expect(container.querySelector('[data-tooltip-id^="export-"]')).toBeNull();
+  });
+
+  it('does not duplicate the html id on both wrapper and inner mount node', async () => {
+    const { container } = render(
+      <CrystalToolkitScene
+        id="unique-viewer-id"
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+    expect(container.querySelectorAll('#unique-viewer-id')).toHaveLength(1);
   });
 });

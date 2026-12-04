@@ -144,6 +144,7 @@ function AnimationsDemo() {
                 inletSize={96}
                 inletPadding={16}
                 axisView="SW"
+                texts={texts}
                 showControls
                 showExpandButton
                 showImageButton

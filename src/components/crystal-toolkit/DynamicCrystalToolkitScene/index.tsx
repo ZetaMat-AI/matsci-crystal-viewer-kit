@@ -1,2 +1,0 @@
-export { DynamicCrystalToolkitScene } from './DynamicCrystalToolkitScene';
-

@@ -10,6 +10,7 @@
 `@zetamat-ai/matsci-crystal-viewer-kit` 是一个面向材料科学展示场景的开源 React + Three.js 晶体结构可视化组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
 
 - **在线 Storybook 演示**：https://zetamat-ai.github.io/matsci-crystal-viewer-kit/
+- **面向 AI Agent / 订阅**：[llms.txt](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/llms.txt) · [llms-full.txt](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/llms-full.txt) · [scene-schema.json](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/scene-schema.json) · [rss.xml](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/rss.xml)
 
 ![交互式晶体结构展示](./src/stories/assets/crystal-structure-viewer.png)
 
@@ -140,7 +141,7 @@ pnpm add @zetamat-ai/matsci-crystal-viewer-kit
 
 - `react >=18 <20`
 - `react-dom >=18 <20`
-- `three ^0.163.0`
+- `three >=0.163.0 <0.190.0`
 
 这意味着宿主项目需要自己提供 `react`、`react-dom` 和 `three`。  
 这样做的好处是避免多份 `three` 运行时并存，减少实例不一致和 bundle 膨胀问题。
@@ -152,6 +153,15 @@ import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 ```
 
 ## 对外导出
+
+支持按需子路径导入以减小宿主包体：
+
+- `@zetamat-ai/matsci-crystal-viewer-kit` — 全量根入口
+- `@zetamat-ai/matsci-crystal-viewer-kit/viewer` — 仅静态晶体查看器（`CrystalToolkitScene`、`CameraContextProvider`、高亮与多语言类型）
+- `@zetamat-ai/matsci-crystal-viewer-kit/animation` — 通用动画与声子振动查看器（`CrystalToolkitAnimationScene`、`PhononAnimationScene`）
+- `@zetamat-ai/matsci-crystal-viewer-kit/scene` — 框架无关的底层 Three.js `Scene` 运行时与导出工具
+- `@zetamat-ai/matsci-crystal-viewer-kit/style.css` — 作用域隔离样式入口
+- `@zetamat-ai/matsci-crystal-viewer-kit/llms.txt` 与 `./scene-schema.json` — 随包发布的 AI Agent 指南与 Scene JSON Schema
 
 根入口 [src/index.ts](./src/index.ts) 当前导出：
 

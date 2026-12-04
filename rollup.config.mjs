@@ -10,6 +10,9 @@ const pkg = require('./package.json');
 
 const entryPoints = {
   index: 'src/index.ts',
+  viewer: 'src/viewer.ts',
+  animation: 'src/animation.ts',
+  scene: 'src/scene.ts',
 };
 
 const externalPackages = [

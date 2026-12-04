@@ -10,6 +10,7 @@
 `@zetamat-ai/matsci-crystal-viewer-kit` is an open-source React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials science applications.
 
 - **Interactive Storybook Demo**: https://zetamat-ai.github.io/matsci-crystal-viewer-kit/
+- **For AI Agents**: [llms.txt](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/llms.txt) · [llms-full.txt](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/llms-full.txt) · [scene-schema.json](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/scene-schema.json) · [rss.xml](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/rss.xml)
 
 ![Interactive crystal structure visualization](./src/stories/assets/crystal-structure-viewer.png)
 
@@ -133,7 +134,7 @@ Peer dependencies:
 
 - `react >=18 <20`
 - `react-dom >=18 <20`
-- `three ^0.163.0`
+- `three >=0.163.0 <0.190.0`
 
 The host owns these dependencies so that one React and Three.js runtime is shared, avoiding incompatible instances and unnecessary bundle duplication.
 
@@ -144,6 +145,15 @@ import '@zetamat-ai/matsci-crystal-viewer-kit/style.css';
 ```
 
 ## Public Exports
+
+Subpath entry points for lean host bundles:
+
+- `@zetamat-ai/matsci-crystal-viewer-kit` — full root export
+- `@zetamat-ai/matsci-crystal-viewer-kit/viewer` — static crystal viewer only (`CrystalToolkitScene`, `CameraContextProvider`, highlights & text types)
+- `@zetamat-ai/matsci-crystal-viewer-kit/animation` — animated trajectory & phonon viewers (`CrystalToolkitAnimationScene`, `PhononAnimationScene`)
+- `@zetamat-ai/matsci-crystal-viewer-kit/scene` — framework-agnostic Three.js `Scene` engine & export helpers
+- `@zetamat-ai/matsci-crystal-viewer-kit/style.css` — scoped package stylesheet
+- `@zetamat-ai/matsci-crystal-viewer-kit/llms.txt` & `./scene-schema.json` — bundled LLM guide and Scene JSON Schema
 
 The root entry point, [src/index.ts](./src/index.ts), exports:
 

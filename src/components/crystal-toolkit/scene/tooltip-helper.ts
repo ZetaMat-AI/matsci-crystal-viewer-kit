@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
-import { rgb } from 'd3-color';
 
 type TooltipJson = {
   color?: string;
@@ -14,7 +13,9 @@ type TooltipState = {
 };
 
 const OFFSCREEN_COORDINATE = Number.MAX_SAFE_INTEGER;
+const BRIGHTEN_FACTOR = 1 / 0.7;
 const scratchHighlightColor = new THREE.Color();
+const scratchSrgb = { r: 0, g: 0, b: 0 };
 
 const getTooltipText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
@@ -22,18 +23,33 @@ const moveTooltipOffscreen = (tooltip: CSS2DObject) => {
   tooltip.position.set(OFFSCREEN_COORDINATE, OFFSCREEN_COORDINATE, OFFSCREEN_COORDINATE);
 };
 
-const setMeshColor = (mesh: THREE.Mesh, colorValue: string) => {
+const resolveHighlightColor = (colorValue: string, brighten: boolean) => {
+  scratchHighlightColor.set(colorValue);
+  if (!brighten) {
+    return scratchHighlightColor;
+  }
+
+  // Matches d3-color rgb().brighter(1) luminance lift in sRGB space without external deps.
+  scratchHighlightColor.getRGB(scratchSrgb, THREE.SRGBColorSpace);
+  const nextR = Math.min(1, scratchSrgb.r === 0 ? 0.12 : scratchSrgb.r * BRIGHTEN_FACTOR);
+  const nextG = Math.min(1, scratchSrgb.g === 0 ? 0.12 : scratchSrgb.g * BRIGHTEN_FACTOR);
+  const nextB = Math.min(1, scratchSrgb.b === 0 ? 0.12 : scratchSrgb.b * BRIGHTEN_FACTOR);
+  scratchHighlightColor.setRGB(nextR, nextG, nextB, THREE.SRGBColorSpace);
+  return scratchHighlightColor;
+};
+
+const setMeshColor = (mesh: THREE.Mesh, resolvedColor: THREE.Color) => {
   const material = mesh.material;
   if (Array.isArray(material)) {
     material.forEach((item) => {
-      if ('color' in item) {
-        (item as THREE.MeshStandardMaterial).color = new THREE.Color(colorValue);
+      if ('color' in item && (item as THREE.MeshStandardMaterial).color instanceof THREE.Color) {
+        (item as THREE.MeshStandardMaterial).color.copy(resolvedColor);
       }
     });
     return;
   }
-  if ('color' in material) {
-    (material as THREE.MeshStandardMaterial).color = new THREE.Color(colorValue);
+  if ('color' in material && (material as THREE.MeshStandardMaterial).color instanceof THREE.Color) {
+    (material as THREE.MeshStandardMaterial).color.copy(resolvedColor);
   }
 };
 
@@ -43,11 +59,10 @@ const updateHighlightedMeshes = (
   brighten = false,
   instanceId?: number
 ) => {
-  const resolvedColor = brighten ? rgb(color).brighter(1).formatHex() : color;
+  const resolvedColor = resolveHighlightColor(color, brighten);
   sceneObject.children.forEach((child) => {
     if (child instanceof THREE.InstancedMesh && instanceId !== undefined) {
-      scratchHighlightColor.set(resolvedColor);
-      child.setColorAt(instanceId, scratchHighlightColor);
+      child.setColorAt(instanceId, resolvedColor);
       if (child.instanceColor) {
         child.instanceColor.needsUpdate = true;
       }

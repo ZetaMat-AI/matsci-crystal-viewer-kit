@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhononAnimationScene } from './PhononAnimationScene';
@@ -92,5 +92,27 @@ describe('PhononAnimationScene', () => {
     await user.click(document.querySelector('[data-testid="mock-range-slider"]') as HTMLButtonElement);
 
     expect(sceneApi.updateTime).toHaveBeenCalledWith(0.25);
+  });
+
+  it('supports custom toolbar tooltip texts', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PhononAnimationScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        showImageButton={false}
+        showExportButton={false}
+        texts={{ enterFullScreen: '全屏查看声子' }}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+    const expandButton = container.querySelector('.ms-button') as HTMLButtonElement | null;
+    expect(expandButton).not.toBeNull();
+    await user.hover(expandButton!);
+    expect((await screen.findAllByText('全屏查看声子')).length).toBeGreaterThan(0);
   });
 });

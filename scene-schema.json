@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zetamat-ai.github.io/matsci-crystal-viewer-kit/scene-schema.json",
+  "title": "MatSci Crystal Viewer Scene JSON & Highlights Schema",
+  "description": "Machine-readable schema for Scene JSON payloads and controlled multi-point highlights accepted by @zetamat-ai/matsci-crystal-viewer-kit.",
+  "type": "object",
+  "required": [
+    "name",
+    "contents"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Unique root name of the scene (e.g. \"StructureMoleculeComponentScene\")."
+    },
+    "origin": {
+      "$ref": "#/$defs/vec3",
+      "description": "Optional world-space origin offset [x, y, z]."
+    },
+    "visible": {
+      "type": "boolean",
+      "default": true
+    },
+    "app": {
+      "type": "string",
+      "description": "Set to \"phonon\" when supplying phonon eigenvector animation fields."
+    },
+    "amplitude": {
+      "type": "number"
+    },
+    "omega": {
+      "type": "number"
+    },
+    "velocity": {
+      "type": "number"
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "contents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sceneNode"
+      }
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "positionPair": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/vec3"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "sceneNode": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/groupNode"
+        },
+        {
+          "$ref": "#/$defs/primitiveNode"
+        }
+      ]
+    },
+    "groupNode": {
+      "type": "object",
+      "required": [
+        "contents"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/vec3"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "contents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sceneNode"
+          }
+        }
+      }
+    },
+    "primitiveNode": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "spheres",
+            "cylinders",
+            "lines",
+            "arrows",
+            "convex",
+            "surface",
+            "labels",
+            "ellipsoids",
+            "bezier",
+            "cubes"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "description": "CSS hex color string, e.g. \"#4dc2ff\"."
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "positions": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vec3"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          ]
+        },
+        "positionPairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/positionPair"
+          }
+        },
+        "tooltip": {
+          "type": "string"
+        },
+        "clickable": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "atomNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "_meta": {
+          "description": "Optional site metadata (e.g. [{ atom_idx: 0 }]) used by highlights matching."
+        }
+      }
+    },
+    "highlightStyle": {
+      "type": "object",
+      "properties": {
+        "haloColor": {
+          "type": "string",
+          "default": "#2563eb"
+        },
+        "haloOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.82
+        },
+        "haloScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1.22
+        },
+        "ringColor": {
+          "type": "string",
+          "default": "#2563eb"
+        },
+        "ringScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1.32
+        },
+        "ringOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        }
+      }
+    },
+    "highlightsConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "siteIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "objectNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressSelectionIndicator": {
+          "type": "boolean",
+          "default": true
+        },
+        "style": {
+          "$ref": "#/$defs/highlightStyle"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "siteIndex": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "objectName": {
+                    "type": "string"
+                  },
+                  "objectId": {
+                    "type": "string"
+                  },
+                  "style": {
+                    "$ref": "#/$defs/highlightStyle"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

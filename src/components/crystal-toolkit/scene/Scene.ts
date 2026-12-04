@@ -13,7 +13,7 @@ import {
 import { createTooltipController, type TooltipController } from './tooltip-helper';
 import { createInsetController, type InsetController, ScenePosition } from './inset-helper';
 import { getSceneWithBackground, ThreeBuilder } from './three_builder';
-import { createDebugController, type DebugController } from './debug-helper';
+import type { DebugController } from './debug-helper';
 import { disposeSceneHierarchy } from '../utils';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { SceneJsonObject } from './scene-types';
@@ -59,6 +59,13 @@ type SceneSettings = typeof defaults & Record<string, any>;
 type VisibilityMap = Record<string, boolean>;
 type SceneClickReference = SceneInteractionReference<SceneJsonLike>;
 type SceneSize = { width: number; height: number };
+
+const scratchWorldMatrix = new THREE.Matrix4();
+const scratchInstanceMatrix = new THREE.Matrix4();
+const scratchProjectedPoint = new THREE.Vector3();
+const scratchBoundingBox = new THREE.Box3();
+const scratchBoxCorners = Array.from({ length: 8 }, () => new THREE.Vector3());
+
 export default class Scene {
   // THREE.Color already resolves CSS hex colors into the renderer's working color space.
   private static readonly SELECTION_OUTLINE_COLOR: [number, number, number] = [
@@ -68,6 +75,12 @@ export default class Scene {
   ];
   private destroyed = false;
   private controlsInitTimer: ReturnType<typeof setTimeout> | null = null;
+  private animationStyleTimer: ReturnType<typeof setTimeout> | null = null;
+  private pausedByVisibility = false;
+  private currentSceneRootName: string | null = null;
+  private currentRootObject: THREE.Object3D | null = null;
+  private neutralAxisBuilder: ThreeBuilder | null = null;
+  private debugLoadRequestId = 0;
   private settings: SceneSettings;
   private renderer!: THREE.WebGLRenderer | SVGRenderer;
   private labelRenderer!: CSS2DRenderer;
@@ -165,8 +178,7 @@ export default class Scene {
         renderer.autoClear = false;
         const { width, height } = this.getCachedMountBBox();
         renderer.setPixelRatio(this.getRendererPixelRatio(width, height));
-        (renderer as any).gammaFactor = 2.2;
-        renderer.setClearColor(0xfffff, 0.0);
+        renderer.setClearColor(0xffffff, 0.0);
         return renderer;
       }
       case Renderer.SVG: {
@@ -351,37 +363,35 @@ export default class Scene {
       return null;
     }
 
-    const worldMatrix = mesh.matrixWorld.clone();
+    scratchWorldMatrix.copy(mesh.matrixWorld);
     if (mesh instanceof THREE.InstancedMesh) {
       if (mesh.count === 0) {
         return null;
       }
 
-      const instanceMatrix = new THREE.Matrix4();
-      mesh.getMatrixAt(0, instanceMatrix);
-      worldMatrix.multiply(instanceMatrix);
+      mesh.getMatrixAt(0, scratchInstanceMatrix);
+      scratchWorldMatrix.multiply(scratchInstanceMatrix);
     }
 
-    const projectedPoint = new THREE.Vector3();
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
 
     for (let index = 0; index < positionAttribute.count; index += 1) {
-      projectedPoint.fromBufferAttribute(positionAttribute, index).applyMatrix4(worldMatrix);
-      projectedPoint.project(this.camera);
+      scratchProjectedPoint.fromBufferAttribute(positionAttribute, index).applyMatrix4(scratchWorldMatrix);
+      scratchProjectedPoint.project(this.camera);
 
       if (
-        !Number.isFinite(projectedPoint.x) ||
-        !Number.isFinite(projectedPoint.y) ||
-        !Number.isFinite(projectedPoint.z)
+        !Number.isFinite(scratchProjectedPoint.x) ||
+        !Number.isFinite(scratchProjectedPoint.y) ||
+        !Number.isFinite(scratchProjectedPoint.z)
       ) {
         continue;
       }
 
-      const screenX = ((projectedPoint.x + 1) / 2) * width;
-      const screenY = ((1 - projectedPoint.y) / 2) * height;
+      const screenX = ((scratchProjectedPoint.x + 1) / 2) * width;
+      const screenY = ((1 - scratchProjectedPoint.y) / 2) * height;
       minX = Math.min(minX, screenX);
       maxX = Math.max(maxX, screenX);
       minY = Math.min(minY, screenY);
@@ -460,34 +470,45 @@ export default class Scene {
         indicator.style.width = `${indicatorWidth}px`;
         indicator.style.height = `${indicatorHeight}px`;
         indicator.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-        selectionLayer.appendChild(indicator);
+        if (indicator.parentElement !== selectionLayer) {
+          selectionLayer.appendChild(indicator);
+        }
         this.screenSelectionIndicators.set(key, indicator);
         return;
       }
 
-      const bounds = new THREE.Box3().setFromObject(selectedObject);
-      if (bounds.isEmpty()) {
+      scratchBoundingBox.setFromObject(selectedObject);
+      if (scratchBoundingBox.isEmpty()) {
         indicator.hidden = true;
-        selectionLayer.appendChild(indicator);
+        if (indicator.parentElement !== selectionLayer) {
+          selectionLayer.appendChild(indicator);
+        }
         this.screenSelectionIndicators.set(key, indicator);
         return;
       }
 
-      const corners = [
-        new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
-        new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.max.z),
-        new THREE.Vector3(bounds.min.x, bounds.max.y, bounds.min.z),
-        new THREE.Vector3(bounds.min.x, bounds.max.y, bounds.max.z),
-        new THREE.Vector3(bounds.max.x, bounds.min.y, bounds.min.z),
-        new THREE.Vector3(bounds.max.x, bounds.min.y, bounds.max.z),
-        new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.min.z),
-        new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
-      ];
-      const projected = corners.map((corner) => corner.project(this.camera));
-      const minX = Math.min(...projected.map((point) => ((point.x + 1) / 2) * width));
-      const maxX = Math.max(...projected.map((point) => ((point.x + 1) / 2) * width));
-      const minY = Math.min(...projected.map((point) => ((1 - point.y) / 2) * height));
-      const maxY = Math.max(...projected.map((point) => ((1 - point.y) / 2) * height));
+      scratchBoxCorners[0].set(scratchBoundingBox.min.x, scratchBoundingBox.min.y, scratchBoundingBox.min.z);
+      scratchBoxCorners[1].set(scratchBoundingBox.min.x, scratchBoundingBox.min.y, scratchBoundingBox.max.z);
+      scratchBoxCorners[2].set(scratchBoundingBox.min.x, scratchBoundingBox.max.y, scratchBoundingBox.min.z);
+      scratchBoxCorners[3].set(scratchBoundingBox.min.x, scratchBoundingBox.max.y, scratchBoundingBox.max.z);
+      scratchBoxCorners[4].set(scratchBoundingBox.max.x, scratchBoundingBox.min.y, scratchBoundingBox.min.z);
+      scratchBoxCorners[5].set(scratchBoundingBox.max.x, scratchBoundingBox.min.y, scratchBoundingBox.max.z);
+      scratchBoxCorners[6].set(scratchBoundingBox.max.x, scratchBoundingBox.max.y, scratchBoundingBox.min.z);
+      scratchBoxCorners[7].set(scratchBoundingBox.max.x, scratchBoundingBox.max.y, scratchBoundingBox.max.z);
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let cornerIdx = 0; cornerIdx < 8; cornerIdx += 1) {
+        const point = scratchBoxCorners[cornerIdx].project(this.camera);
+        const screenX = ((point.x + 1) / 2) * width;
+        const screenY = ((1 - point.y) / 2) * height;
+        minX = Math.min(minX, screenX);
+        maxX = Math.max(maxX, screenX);
+        minY = Math.min(minY, screenY);
+        maxY = Math.max(maxY, screenY);
+      }
       const padding = jsonObject?.type === 'spheres' ? 2 : 6;
       const indicatorWidth = Math.min(width, Math.max(6, maxX - minX + padding * 2));
       const indicatorHeight = Math.min(height, Math.max(6, maxY - minY + padding * 2));
@@ -500,7 +521,9 @@ export default class Scene {
       indicator.style.width = `${indicatorWidth}px`;
       indicator.style.height = `${indicatorHeight}px`;
       indicator.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      selectionLayer.appendChild(indicator);
+      if (indicator.parentElement !== selectionLayer) {
+        selectionLayer.appendChild(indicator);
+      }
       this.screenSelectionIndicators.set(key, indicator);
     });
 
@@ -574,19 +597,44 @@ export default class Scene {
       return;
     }
     this.settings.animation = animationStyle;
+    this.clearPendingAnimationStyleTimer();
     switch (animationStyle) {
       case AnimationStyle.SLIDER:
       case AnimationStyle.NONE: {
-        setTimeout(() => this.stop(), 0);
+        this.pausedByVisibility = false;
+        this.animationStyleTimer = setTimeout(() => {
+          this.animationStyleTimer = null;
+          this.stop();
+        }, 0);
         break;
       }
       case AnimationStyle.PLAY: {
-        setTimeout(() => this.start(), 0);
+        this.animationStyleTimer = setTimeout(() => {
+          this.animationStyleTimer = null;
+          this.start();
+        }, 0);
       }
     }
   }
 
   private readonly windowListener = () => this.scheduleRendererResize();
+
+  private readonly visibilityListener = () => {
+    if (this.destroyed || typeof document === 'undefined') {
+      return;
+    }
+    if (document.hidden) {
+      if (this.frameId != null) {
+        this.pausedByVisibility = true;
+        this.stop();
+      }
+      return;
+    }
+    if (this.pausedByVisibility) {
+      this.pausedByVisibility = false;
+      this.start();
+    }
+  };
 
   constructor(
     sceneJson: SceneJsonLike,
@@ -631,6 +679,9 @@ export default class Scene {
         )
       : createAnimationController(this.objectBuilder);
     window.addEventListener('resize', this.windowListener, false);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.visibilityListener, false);
+    }
     this.inset = createInsetController(
       this.axis,
       (this.axisJson ?? {}) as SceneJsonLike,
@@ -642,9 +693,89 @@ export default class Scene {
       padding
     );
     if (this.debugDOMElement) {
-      this.debugHelper = this.getHelper();
+      void this.loadDebugHelper(this.debugDOMElement);
     }
     this.isMultiSelectionEnabled = this.settings.isMultiSelectionEnabled;
+  }
+
+  public updateSettings(nextSettings?: Partial<SceneSettings>): boolean {
+    if (this.destroyed || !this.scene) {
+      return false;
+    }
+
+    const prev = this.settings;
+    const merged: SceneSettings = { ...defaults, ...nextSettings };
+    this.settings = merged;
+    this.isMultiSelectionEnabled = merged.isMultiSelectionEnabled;
+    this.objectBuilder.updateSettings(merged);
+
+    const needsRebuild =
+      prev.sphereMode !== merged.sphereMode ||
+      prev.cylinderMode !== merged.cylinderMode ||
+      prev.sphereSegments !== merged.sphereSegments ||
+      prev.cylinderSegments !== merged.cylinderSegments ||
+      prev.sphereScale !== merged.sphereScale ||
+      prev.cylinderScale !== merged.cylinderScale ||
+      prev.extractAxis !== merged.extractAxis ||
+      prev.maxLabelCount !== merged.maxLabelCount ||
+      JSON.stringify(prev.material) !== JSON.stringify(merged.material);
+
+    let needsRender = false;
+
+    if (
+      prev.transparentBackground !== merged.transparentBackground ||
+      prev.background !== merged.background
+    ) {
+      this.scene.background = merged.transparentBackground
+        ? null
+        : new THREE.Color(merged.background);
+      needsRender = true;
+    }
+
+    if (prev.selectionIndicator !== merged.selectionIndicator) {
+      if (merged.selectionIndicator === 'screen-box') {
+        const mountNode = this.getRendererMountNode();
+        if (mountNode) {
+          this.attachScreenSelectionLayer(mountNode);
+        }
+      } else {
+        this.clearScreenSelectionIndicators();
+        if (!this.outline) {
+          this.configurePostProcessing();
+        }
+      }
+      needsRender = true;
+    }
+
+    if (
+      this.renderer instanceof WebGLRenderer &&
+      (prev.maxPixelRatio !== merged.maxPixelRatio ||
+        prev.adaptivePixelRatio !== merged.adaptivePixelRatio ||
+        prev.maxRenderPixels !== merged.maxRenderPixels)
+    ) {
+      const { width, height } = this.getCachedMountBBox();
+      if (this.syncRendererPixelRatio(this.renderer, width, height)) {
+        this.renderer.setSize(width, height);
+        this.restoreMainViewport(this.renderer, { width, height });
+        needsRender = true;
+      }
+    }
+
+    if (prev.defaultZoom !== merged.defaultZoom && this.currentRootObject && !needsRebuild) {
+      this.setupCamera(this.currentRootObject);
+      needsRender = true;
+    }
+
+    if (prev.sphereScale !== merged.sphereScale && this.highlightController?.isEnabled() && !needsRebuild) {
+      this.syncHighlights();
+      needsRender = true;
+    }
+
+    if (needsRender && !needsRebuild) {
+      this.renderScene();
+    }
+
+    return needsRebuild;
   }
 
   updateInsetSettings(inletSize: number, inletPadding: number, axisView: ScenePosition) {
@@ -852,15 +983,15 @@ export default class Scene {
   }
 
   addToScene(sceneJson: SceneJsonObject, bypassRendering = false) {
-    // we need to clarify the  current semantics
-    // currently, it will remove the old scene if the name is the same,
-    // otherwise it will keep it
-    // it will then zoom on the content of the added scene
-
-    // if we found an object, we should remove all tootips and clicks related to it
+    // Replace the previous scene root even when the incoming scene has a different name.
     let outlinedObject: SelectionPersistence[] = [];
-    if (this.scene.getObjectByName(sceneJson.name!)) {
-      outlinedObject = this.resetSceneStateForReplacement(sceneJson.name!);
+    const targetNameToReplace =
+      (sceneJson.name && this.scene.getObjectByName(sceneJson.name) ? sceneJson.name : null) ??
+      (this.currentSceneRootName && this.scene.getObjectByName(this.currentSceneRootName)
+        ? this.currentSceneRootName
+        : null);
+    if (targetNameToReplace) {
+      outlinedObject = this.resetSceneStateForReplacement(targetNameToReplace);
     }
 
     const {
@@ -875,6 +1006,8 @@ export default class Scene {
       extractAxis: this.settings.extractAxis,
       makeLeafObject: (objectJson) => this.makeObject(objectJson)
     });
+    this.currentSceneRootName = rootObject.name || sceneJson.name || null;
+    this.currentRootObject = rootObject;
     this.threeUUIDTojsonObject = threeUUIDToJsonObject;
     this.computeIdToThree = computeIdToThree;
     // 左下角坐标轴用固定比例重建：显示模式的原子/键缩放只应作用于晶体本身。
@@ -917,11 +1050,17 @@ export default class Scene {
   }
 
   private buildNeutralAxis(axisJson: SceneJsonLike): THREE.Object3D | null {
-    const builder = new ThreeBuilder({
+    const neutralSettings = {
       ...this.settings,
       sphereScale: 1,
       cylinderScale: 1,
-    } as typeof this.settings);
+    } as typeof this.settings;
+    if (!this.neutralAxisBuilder) {
+      this.neutralAxisBuilder = new ThreeBuilder(neutralSettings);
+    } else {
+      this.neutralAxisBuilder.updateSettings(neutralSettings);
+    }
+    const builder = this.neutralAxisBuilder;
     const { rootObject } = buildSceneGraph({
       sceneJson: axisJson,
       extractAxis: false,
@@ -1041,14 +1180,14 @@ export default class Scene {
 
   public enableDebug(debugEnabled: boolean, node: Element) {
     if (!debugEnabled) {
+      this.debugLoadRequestId += 1;
       this.destroyDebugHelper();
       return;
     }
 
     if (!this.debugHelper) {
       this.debugDOMElement = node;
-      this.debugHelper = this.getHelper();
-      this.debugHelper.render();
+      void this.loadDebugHelper(node);
     }
   }
 
@@ -1059,6 +1198,9 @@ export default class Scene {
   private removeEventListeners() {
     const domElement = this.renderer?.domElement;
     window.removeEventListener('resize', this.windowListener, false);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityListener, false);
+    }
     if (domElement && this.interactionController) {
       domElement.removeEventListener('mousemove', this.interactionController.mouseMoveListener);
       domElement.removeEventListener('click', this.interactionController.clickListener);
@@ -1069,6 +1211,13 @@ export default class Scene {
     if (this.controlsInitTimer != null) {
       clearTimeout(this.controlsInitTimer);
       this.controlsInitTimer = null;
+    }
+  }
+
+  private clearPendingAnimationStyleTimer() {
+    if (this.animationStyleTimer != null) {
+      clearTimeout(this.animationStyleTimer);
+      this.animationStyleTimer = null;
     }
   }
 
@@ -1124,7 +1273,12 @@ export default class Scene {
       return;
     }
     this.destroyed = true;
+    this.debugLoadRequestId += 1;
+    this.pausedByVisibility = false;
+    this.currentSceneRootName = null;
+    this.currentRootObject = null;
     this.clearPendingControlInit();
+    this.clearPendingAnimationStyleTimer();
     this.clearPendingResize();
     this.computeIdToThree = {};
     this.threeUUIDTojsonObject = {};
@@ -1134,6 +1288,8 @@ export default class Scene {
     this.destroyControllers();
     disposeSceneHierarchy(this.scene);
     this.objectBuilder.dispose();
+    this.neutralAxisBuilder?.dispose();
+    this.neutralAxisBuilder = null;
     this.removeScreenSelectionLayer();
     this.removeDomRenderers();
     this.disposeRendererResources();
@@ -1153,18 +1309,22 @@ export default class Scene {
     this.rebuildObjectNameIndex();
   }
 
-  private getHelper() {
-    if (!this.debugDOMElement) {
-      throw new Error('Debug helper requested without a debug mount node');
+  private async loadDebugHelper(node: Element) {
+    const requestId = ++this.debugLoadRequestId;
+    const { createDebugController } = await import('./debug-helper');
+    if (this.destroyed || requestId !== this.debugLoadRequestId) {
+      return;
     }
-    return createDebugController(
-      this.debugDOMElement,
+    this.debugHelper?.onDestroy();
+    this.debugHelper = createDebugController(
+      node,
       this.scene,
       this.camera,
       this.settings,
       this.objectBuilder,
       this.inset.helper
     );
+    this.debugHelper.render();
   }
 
   private getInletOrigin(pos: ScenePosition): [number, number] {

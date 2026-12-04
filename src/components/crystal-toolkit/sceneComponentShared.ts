@@ -41,6 +41,7 @@ type CompleteCameraState = CameraState & {
   zoom: number;
 };
 type SceneLifecycleConfig = {
+  id?: string;
   data: any;
   mountNode: Element;
   settings?: any;
@@ -53,6 +54,11 @@ type SceneLifecycleConfig = {
   onCameraChange: CameraDispatchFn;
   onCameraChangeEnd?: () => void;
   setProps: SetProps;
+  getExportConfig?: () => {
+    setProps: SetProps;
+    exportFilePrefix?: string;
+    exportFileNames?: SceneExportFileNames;
+  };
   removeListeners?: boolean;
   animateOnMount?: boolean;
 };
@@ -61,6 +67,7 @@ type UseSceneSharedEffectsConfig = {
   mountNodeDebugRef: RefObject<Element | null>;
   debug?: boolean;
   data: any;
+  settings?: Record<string, any>;
   toggleVisibility?: any;
   highlights?: SceneHighlightsProp;
   inletSize?: number;
@@ -98,6 +105,7 @@ export const useScenePanels = (children?: ReactNode) => {
 };
 
 export const createSceneLifecycle = ({
+  id,
   data,
   mountNode,
   settings,
@@ -110,6 +118,7 @@ export const createSceneLifecycle = ({
   onCameraChange,
   onCameraChangeEnd,
   setProps,
+  getExportConfig,
   removeListeners = false,
   animateOnMount = false
 }: SceneLifecycleConfig): { scene: Scene; subscription: Subscription } => {
@@ -134,9 +143,19 @@ export const createSceneLifecycle = ({
     scene.animate();
   }
 
-  const subscription = subscribe(({ filetype, filename }) =>
-    requestSceneExport(filetype, scene, setProps, { exportFilePrefix, exportFileNames }, filename)
-  );
+  const subscription = subscribe(({ filetype, filename }) => {
+    const resolved = getExportConfig?.() ?? { setProps, exportFilePrefix, exportFileNames };
+    void requestSceneExport(
+      filetype,
+      scene,
+      resolved.setProps,
+      {
+        exportFilePrefix: resolved.exportFilePrefix,
+        exportFileNames: resolved.exportFileNames
+      },
+      filename
+    );
+  }, id);
   return { scene, subscription };
 };
 
@@ -329,6 +348,7 @@ export const useSceneSharedEffects = ({
   mountNodeDebugRef,
   debug,
   data,
+  settings,
   toggleVisibility,
   highlights,
   inletSize,
@@ -343,6 +363,9 @@ export const useSceneSharedEffects = ({
   bypassRenderingOnData,
   forceRerenderKeys = []
 }: UseSceneSharedEffectsConfig) => {
+  const settingsSignature = useMemo(() => JSON.stringify(settings ?? null), [settings]);
+  const hasAppliedInitialSettingsRef = useRef(false);
+
   useEffect(() => {
     if (!scene.current || !mountNodeDebugRef.current) {
       return;
@@ -365,6 +388,24 @@ export const useSceneSharedEffects = ({
       scene.current.renderScene();
     }
   }, [bypassRenderingOnData, data, scene, ...forceRerenderKeys]);
+
+  useEffect(() => {
+    if (!scene.current) {
+      return;
+    }
+    if (!hasAppliedInitialSettingsRef.current) {
+      hasAppliedInitialSettingsRef.current = true;
+      return;
+    }
+    const needsRebuild = scene.current.updateSettings?.(settings);
+    if (needsRebuild && hasRenderableSceneData(data)) {
+      scene.current.addToScene(data, bypassRenderingOnData);
+      if (bypassRenderingOnData) {
+        scene.current.resizeRendererToDisplaySize();
+        scene.current.renderScene();
+      }
+    }
+  }, [bypassRenderingOnData, data, scene, settingsSignature]);
 
   useEffect(() => {
     if (!scene.current) {

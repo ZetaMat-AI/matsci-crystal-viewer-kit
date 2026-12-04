@@ -195,7 +195,14 @@ function createStagedPublishDir(plan) {
     filter: (sourcePath) => !sourcePath.endsWith('.map'),
   });
 
-  for (const filename of ['README.md', 'README.zh-CN.md', 'LICENSE', 'CHANGELOG.md']) {
+  for (const filename of [
+    'README.md',
+    'README.zh-CN.md',
+    'LICENSE',
+    'CHANGELOG.md',
+    'llms.txt',
+    'scene-schema.json',
+  ]) {
     const src = path.join(cwd, filename);
     if (fs.existsSync(src)) {
       fs.copyFileSync(src, path.join(stageDir, filename));
