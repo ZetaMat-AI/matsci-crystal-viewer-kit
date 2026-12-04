@@ -17,6 +17,10 @@ const DEFAULT_SIZE = 130;
 
 type InsetSceneJson = SceneJsonObject & Record<string, any>;
 
+type InsetRendererLike =
+  | THREE.WebGLRenderer
+  | { render(scene: THREE.Scene, camera: THREE.Camera): void };
+
 export interface InsetController {
   readonly helper?: THREE.CameraHelper;
   setAxis(axis: THREE.Object3D, axisJson: InsetSceneJson): void;
@@ -24,7 +28,7 @@ export interface InsetController {
   showObject(selection: THREE.Object3D[]): void;
   showAxis(): void;
   updateSelectedObject(object: THREE.Object3D, objectJson: Partial<SceneJsonObject>): void;
-  render(renderer: THREE.WebGLRenderer | THREE.Renderer, origin: [number, number]): void;
+  render(renderer: InsetRendererLike, origin: [number, number]): void;
   getPadding(): number;
   getSize(): number;
   onDestroy(): void;
@@ -118,8 +122,16 @@ export function createInsetController(
       return helper;
     },
     setAxis(axis, nextAxisJson) {
+      const previousAxis = state.axis;
+      const wasShowingPreviousAxis = Boolean(previousAxis && state.detailedObject === previousAxis);
       state.axis = axis;
       state.axisJson = nextAxisJson;
+      if (previousAxis && previousAxis !== axis) {
+        if (wasShowingPreviousAxis) {
+          this.updateSelectedObject(axis, nextAxisJson);
+        }
+        disposeSceneHierarchy(previousAxis);
+      }
     },
     updateViewportsize(size, padding) {
       if (size == null || padding == null) {

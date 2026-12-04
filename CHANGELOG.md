@@ -2,6 +2,19 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.4.0 - 2026-12-04
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- feat(exports): add modular subpath exports (`./viewer`, `./animation`, `./scene`, `./llms.txt`, `./scene-schema.json`) and AI Agent discovery assets (`llms.txt`, `llms-full.txt`, `scene-schema.json`, `rss.xml`)
+- feat(three): widen `three` peer dependency compatibility to `>=0.163.0 <0.190.0` (verified with `three@0.163.0` and `three@0.187.0`), updating `inset-helper` and `USDZExporter` for Three.js r169+
+- feat(scene): add incremental `Scene.updateSettings()` without scene rebuilds, `visibilitychange` auto-pause, cross-name scene replacement cleanup, and unified `SceneViewport` across static, animation, and phonon viewers
+- perf(bundle): lazy-load `GLTFExporter`, `USDZExporter`, and `debug-helper`, remove `d3-color` and `svgtodatauri`, and eliminate per-frame selection indicator DOM allocations
+- fix(memory): dispose `THREE.Line` / `LineSegments` / `Points` / `Sprite` resources in `disposeSceneHierarchy` and clean up replaced inset axes in `inset-helper` (verified 0-leak across 30x multi-layer crystal replacements)
+- chore(storybook): upgrade Storybook to v11.0.2 with flatter showcase UI styling
+- feat(benchmark): upgrade 30-round benchmark protocol with VSync-free `renderCpuMs`, unpolluted memory sampling, real-world crystal / `updateSettings` / `setHighlights` scenarios, and freshly measured Three.js r187 results
+
+
 ## 0.3.2 - 2026-12-03
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`

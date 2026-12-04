@@ -194,7 +194,7 @@ function CrystalToolkitPerformanceBenchmarks() {
               运行当前场景基准
             </button>
             <p className="mcv-benchmark-note">
-              无交互原子采用 InstancedMesh。交互场景保留单原子可拾取语义，因此不与实例化场景混同对比。
+              静态与交互原子均默认采用 InstancedMesh 批处理，并通过 instanceId 保留单原子精准拾取与高亮语义。
             </p>
             {result && <BenchmarkResultTable result={result} />}
           </section>

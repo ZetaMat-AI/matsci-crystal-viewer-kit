@@ -18,7 +18,12 @@ export function isSharedThreeResource(resource?: DisposableThreeResource | null)
 }
 
 function disposeNode(node: THREE.Object3D) {
-  if (node instanceof THREE.Mesh) {
+  if (
+    node instanceof THREE.Mesh ||
+    node instanceof THREE.Line ||
+    node instanceof THREE.Points ||
+    node instanceof THREE.Sprite
+  ) {
     if (node.geometry && !isSharedThreeResource(node.geometry)) {
       node.geometry.dispose();
     }

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { disposeSceneHierarchy } from '../utils'
 import { Material, Renderer } from './constants'
 import { ThreeBuilder } from './three_builder'
 
@@ -126,5 +127,65 @@ describe('ThreeBuilder instanced cylinders', () => {
     expect(object.children).toHaveLength(2)
     expect(object.children.every((child) => child instanceof THREE.Mesh)).toBe(true)
     expect(object.children.some((child) => child instanceof THREE.InstancedMesh)).toBe(false)
+  })
+})
+
+describe('disposeSceneHierarchy', () => {
+  it('disposes LineSegments geometry and material for lines and convex edges', () => {
+    const builder = new ThreeBuilder({
+      renderer: Renderer.WEBGL,
+      sphereScale: 1,
+      sphereSegments: 8,
+      cylinderSegments: 8,
+      cylinderScale: 1,
+      defaultSurfaceOpacity: 0.5,
+      material: {
+        type: Material.standard,
+        parameters: { roughness: 0.18, metalness: 0 },
+      },
+    })
+    const root = new THREE.Object3D()
+    builder.makeLine(
+      {
+        type: 'lines',
+        positions: [
+          [0, 0, 0],
+          [1, 0, 0],
+        ],
+        color: '#333333',
+      },
+      root,
+    )
+    builder.makeConvex(
+      {
+        type: 'convex',
+        positions: [
+          [0, 0, 0],
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ],
+        color: '#2563eb',
+      },
+      root,
+    )
+
+    const lineNodes: THREE.LineSegments[] = []
+    root.traverse((node) => {
+      if (node instanceof THREE.LineSegments) {
+        lineNodes.push(node)
+      }
+    })
+    expect(lineNodes).toHaveLength(2)
+
+    const geomSpies = lineNodes.map((line) => vi.spyOn(line.geometry, 'dispose'))
+    const matSpies = lineNodes.map((line) =>
+      vi.spyOn(line.material as THREE.Material, 'dispose'),
+    )
+
+    disposeSceneHierarchy(root)
+
+    geomSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1))
+    matSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1))
   })
 })

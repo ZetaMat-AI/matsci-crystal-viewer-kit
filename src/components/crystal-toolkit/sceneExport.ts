@@ -157,14 +157,23 @@ const downloadGltf = async (
   });
 };
 
+type UsdzExporterCompat = {
+  parseAsync?: (scene: unknown) => Promise<Uint8Array | ArrayBuffer>;
+  parse: (...args: unknown[]) => unknown;
+};
+
 const downloadUsdz = async (
   sceneComponent: Scene,
   naming: SceneExportNamingOptions = {},
   filenameOverride?: string
 ) => {
   const { USDZExporter } = await import('three/examples/jsm/exporters/USDZExporter.js');
-  const usdzExporter = new USDZExporter();
-  const arrayBuffer = (await usdzExporter.parse(sceneComponent.scene)) as unknown as ArrayBuffer;
+  const usdzExporter = new USDZExporter() as unknown as UsdzExporterCompat;
+  // Three.js r169+ replaced promise-returning parse() with parseAsync().
+  const arrayBuffer =
+    typeof usdzExporter.parseAsync === 'function'
+      ? await usdzExporter.parseAsync(sceneComponent.scene)
+      : await (usdzExporter.parse(sceneComponent.scene) as Promise<Uint8Array | ArrayBuffer>);
   const blob = new Blob([arrayBuffer as unknown as BlobPart], { type: 'model/vnd.usdz+zip' });
   downloadBlob(blob, resolveExportFilename(ExportType.usdz, naming, filenameOverride));
 };

@@ -393,7 +393,41 @@ Shared Three.js resources are marked separately from scene-owned resources. On r
 
 ### Benchmarking Policy
 
-The repository includes repeatable benchmark scripts for large static scenes, high-frequency hover input, and repeated scene replacement. Reports record a protocol fingerprint and retain raw JSON for audit and regression work. Results should be compared only when old and current implementations use the same benchmark contract and runtime conditions.
+The repository includes repeatable benchmark scripts for large static scenes, high-frequency hover input, repeated scene replacement, and real-world crystal workflows (multi-layer structures, incremental `updateSettings`, and multi-point `highlights`). Reports record a protocol fingerprint and retain raw JSON for audit and regression work. Results should be compared only when old and current implementations use the same benchmark contract and runtime conditions.
+
+<!-- BENCHMARK_RESULTS_START -->
+#### Verified A/B Improvements (`crystal-viewer-benchmark-v2`, 30 rounds each)
+
+Measured in headless Chromium (1280×720 viewport, 800×600 canvas, DPR 1, Three.js r187, completed 2026-12-04T05:22:14.807Z). Only metrics where both median and P95 improved by at least 20% under the identical v2 contract are listed below (format: `median / P95`):
+
+| Scenario | Metric | Legacy Reference | Current Kit | Improvement |
+| --- | --- | ---: | ---: | --- |
+| 1,000 static atoms | Build time (ms) | 18.30 / 26.70 | 9.50 / 12.10 | Median -48.1%, P95 -54.7% |
+| 1,000 static atoms | Draw calls | 1000.00 / 1000.00 | 1.00 / 1.00 | Median -99.9%, P95 -99.9% |
+| 5,000 static atoms | Build time (ms) | 36.00 / 47.60 | 11.10 / 15.40 | Median -69.2%, P95 -67.6% |
+| 5,000 static atoms | Draw calls | 5000.00 / 5000.00 | 1.00 / 1.00 | Median -100.0%, P95 -100.0% |
+| 10,000 static atoms | Build time (ms) | 54.40 / 74.00 | 13.60 / 17.20 | Median -75.0%, P95 -76.8% |
+| 10,000 static atoms | Draw calls | 10000.00 / 10000.00 | 1.00 / 1.00 | Median -100.0%, P95 -100.0% |
+| 1,000 interactive atoms | Build time (ms) | 27.20 / 65.70 | 10.60 / 14.40 | Median -61.0%, P95 -78.1% |
+| 1,000 interactive atoms | Hover raycasts (240 moves) | 480.00 / 480.00 | 1.00 / 1.00 | Median -99.8%, P95 -99.8% |
+| 1,000 interactive atoms | Draw calls | 1000.00 / 1000.00 | 1.00 / 1.00 | Median -99.9%, P95 -99.9% |
+| 30 x 30 scene replacements | Peak geometries | 30.00 / 30.00 | 1.00 / 1.00 | Median -96.7%, P95 -96.7% |
+| 30 x 30 scene replacements | Final geometries | 30.00 / 30.00 | 1.00 / 1.00 | Median -96.7%, P95 -96.7% |
+
+#### Main-Thread Render CPU & Real-World Workflows (30 rounds, `median / P95`)
+
+In addition to the synthetic v2 contract, the suite measures VSync-free synchronous `renderScene()` CPU submission time and representative production workflows:
+
+| Scenario | Key Timing (`median / P95`) | Resources & Stability |
+| --- | ---: | --- |
+| 10,000 static atoms (instanced) | Build 13.60 / 17.20 ms; render CPU 0.10 / 0.10 ms | 1.00 draw call, 1.00 geometry |
+| Multi-layer crystal `Co24Cl8O48Te12` (atoms/bonds/polyhedra/magmoms/unit_cell/axes, inset axes) | Build 12.00 / 13.70 ms; render CPU 1.10 / 1.30 ms | 7.00 draw calls, 38.00 geometries; 30× replace peak/final 38/38 |
+| Incremental `updateSettings` (background + zoom) | 1.20 / 1.60 ms | 0 scene rebuilds; geometries 38 → 38 |
+| Multi-point `setHighlights` (`Hf3Mn3Ge3`, 4 sites on/off) | Apply 0.80 / 2.50 ms; clear 0.60 / 1.00 ms | Geometries base/peak/cleared 16 / 18 / 18 |
+
+Full raw JSON and Markdown reports are stored in [benchmark-results/latest.json](./benchmark-results/latest.json) and [benchmark-results/latest.md](./benchmark-results/latest.md).
+
+<!-- BENCHMARK_RESULTS_END -->
 
 ## Interaction and Presentation
 

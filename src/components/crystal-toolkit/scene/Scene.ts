@@ -716,6 +716,7 @@ export default class Scene {
       prev.cylinderSegments !== merged.cylinderSegments ||
       prev.sphereScale !== merged.sphereScale ||
       prev.cylinderScale !== merged.cylinderScale ||
+      prev.defaultSurfaceOpacity !== merged.defaultSurfaceOpacity ||
       prev.extractAxis !== merged.extractAxis ||
       prev.maxLabelCount !== merged.maxLabelCount ||
       JSON.stringify(prev.material) !== JSON.stringify(merged.material);
@@ -761,7 +762,11 @@ export default class Scene {
       }
     }
 
-    if (prev.defaultZoom !== merged.defaultZoom && this.currentRootObject && !needsRebuild) {
+    if (
+      (prev.defaultZoom !== merged.defaultZoom || prev.zoomToFit2D !== merged.zoomToFit2D) &&
+      this.currentRootObject &&
+      !needsRebuild
+    ) {
       this.setupCamera(this.currentRootObject);
       needsRender = true;
     }
