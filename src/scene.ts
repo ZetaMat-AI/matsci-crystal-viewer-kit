@@ -24,5 +24,6 @@ export {
   requestSceneExport,
   resolveExportFilename,
   type SceneExportFileNames,
-  type SceneExportNamingOptions
+  type SceneExportNamingOptions,
+  type SceneExportStatusEvent
 } from './components/crystal-toolkit/sceneExport';

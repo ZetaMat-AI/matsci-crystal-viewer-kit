@@ -1,14 +1,22 @@
 import { WebGLRenderer } from 'three';
 import { ExportType } from './scene/constants';
 import Scene from './scene/Scene';
-import { downloadBlob } from '../../utils/download';
+import { createDownloadLink, downloadBlob } from '../../utils/download';
 
 export type SceneRendererLike = WebGLRenderer | { domElement: SVGElement };
 export type SetProps = (value: any) => any;
 export type SceneExportFileNames = Partial<Record<ExportType, string>>;
+export interface SceneExportStatusEvent {
+  status: 'start' | 'success' | 'error';
+  filetype: ExportType;
+  filename: string;
+  error?: unknown;
+}
 export interface SceneExportNamingOptions {
   exportFilePrefix?: string;
   exportFileNames?: SceneExportFileNames;
+  downloadPng?: boolean;
+  onExportStatusChange?: (event: SceneExportStatusEvent) => void;
 }
 const DEFAULT_EXPORT_BASENAME = 'matsci_scene';
 const EXPORT_EXTENSION: Record<ExportType, string> = {
@@ -109,6 +117,9 @@ const setPngData = async (
     sceneComponent.renderScene();
     const imageData = renderer.domElement.toDataURL('image/png');
     const imageDataTimestamp = Date.now();
+    if (naming.downloadPng) {
+      createDownloadLink(imageData, imageFilename);
+    }
     setProps({ imageData, imageDataTimestamp, imageFilename });
     setTimeout(() => {
       sceneComponent.renderScene();
@@ -119,6 +130,9 @@ const setPngData = async (
   sceneComponent.renderScene();
   const imageData = await svgElementToPngDataUrl(renderer.domElement);
   const imageDataTimestamp = Date.now();
+  if (naming.downloadPng) {
+    createDownloadLink(imageData, imageFilename);
+  }
   setProps({ imageData, imageDataTimestamp, imageFilename });
 };
 
@@ -189,23 +203,34 @@ export const requestSceneExport = async (
     return;
   }
 
-  switch (filetype) {
-    case ExportType.png:
-      await setPngData(sceneComponent, setProps, naming, filenameOverride);
-      return;
-    case ExportType.dae:
-      console.warn('DAE export is no longer supported in the React 18 package.');
-      return;
-    case ExportType.gltf:
-      await downloadGltf(sceneComponent, false, naming, filenameOverride);
-      return;
-    case ExportType.glb:
-      await downloadGltf(sceneComponent, true, naming, filenameOverride);
-      return;
-    case ExportType.usdz:
-      await downloadUsdz(sceneComponent, naming, filenameOverride);
-      return;
-    default:
-      throw new Error('Unknown filetype.');
+  if (filetype === ExportType.dae) {
+    console.warn('DAE export is no longer supported in the React 18 package.');
+    return;
+  }
+
+  const filename = resolveExportFilename(filetype, naming, filenameOverride);
+  naming.onExportStatusChange?.({ status: 'start', filetype, filename });
+
+  try {
+    switch (filetype) {
+      case ExportType.png:
+        await setPngData(sceneComponent, setProps, naming, filenameOverride);
+        break;
+      case ExportType.gltf:
+        await downloadGltf(sceneComponent, false, naming, filenameOverride);
+        break;
+      case ExportType.glb:
+        await downloadGltf(sceneComponent, true, naming, filenameOverride);
+        break;
+      case ExportType.usdz:
+        await downloadUsdz(sceneComponent, naming, filenameOverride);
+        break;
+      default:
+        throw new Error('Unknown filetype.');
+    }
+    naming.onExportStatusChange?.({ status: 'success', filetype, filename });
+  } catch (error) {
+    naming.onExportStatusChange?.({ status: 'error', filetype, filename, error });
+    throw error;
   }
 };

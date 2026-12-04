@@ -1,12 +1,16 @@
-import React from 'react';
-import { Camera, Cog, Download, Maximize, Minimize, Undo2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Camera, Cog, Download, LoaderCircle, Maximize, Minimize, Undo2 } from 'lucide-react';
 import { ButtonBar } from '../data-display/ButtonBar';
 import { Dropdown } from '../navigation/Dropdown';
 import { Tooltip } from '../data-display/Tooltip';
 import Scene from './scene/Scene';
 import { ExportType } from './scene/constants';
 import type { CrystalToolkitSceneTexts } from './sceneControlTexts';
-import { requestSceneExport, type SceneExportFileNames } from './sceneExport';
+import {
+  requestSceneExport,
+  type SceneExportFileNames,
+  type SceneExportStatusEvent
+} from './sceneExport';
 import { hideTooltip } from './sceneComponentUtils';
 
 type SetProps = (value: any) => any;
@@ -26,6 +30,8 @@ export interface SceneToolbarProps {
   fileOptions?: string[];
   exportFilePrefix?: string;
   exportFileNames?: SceneExportFileNames;
+  downloadPng?: boolean;
+  onExportStatusChange?: (event: SceneExportStatusEvent) => void;
   showExpandButton?: boolean;
   showImageButton?: boolean;
   showExportButton?: boolean;
@@ -47,11 +53,33 @@ export function SceneToolbar({
   fileOptions,
   exportFilePrefix,
   exportFileNames,
+  downloadPng,
+  onExportStatusChange,
   showExpandButton = true,
   showImageButton = true,
   showExportButton = true,
   showPositionButton = true
 }: SceneToolbarProps) {
+  const [exportingImage, setExportingImage] = useState(false);
+
+  const handleImageExport = (filetype: ExportType) => {
+    if (exportingImage || !sceneRef.current) {
+      return;
+    }
+    setExportingImage(true);
+    void requestSceneExport(filetype, sceneRef.current, setProps, {
+      exportFilePrefix,
+      exportFileNames,
+      downloadPng,
+      onExportStatusChange
+    })
+      .catch((error) => {
+        console.error('Scene export failed:', error);
+      })
+      .finally(() => {
+        setExportingImage(false);
+      });
+  };
   return (
     <ButtonBar>
       {showExpandButton && (
@@ -106,52 +134,38 @@ export function SceneToolbar({
           place="left"
           trigger={
             <div onClick={() => hideTooltip()}>
-              <Dropdown triggerIcon={<Camera />} isArrowless isRight>
+              <Dropdown
+                triggerIcon={
+                  exportingImage ? <LoaderCircle className="mcv-spin" aria-hidden="true" /> : <Camera />
+                }
+                isArrowless
+                isRight
+              >
                 <p
                   key="image-export-png"
                   className="ms-dropdown-item"
-                  onClick={() => {
-                    requestSceneExport(ExportType.png, sceneRef.current!, setProps, {
-                      exportFilePrefix,
-                      exportFileNames
-                    });
-                  }}
+                  onClick={() => handleImageExport(ExportType.png)}
                 >
                   {texts.screenshotPng}
                 </p>
                 <p
                   key="image-export-gltf"
                   className="ms-dropdown-item"
-                  onClick={() => {
-                    requestSceneExport(ExportType.gltf, sceneRef.current!, setProps, {
-                      exportFilePrefix,
-                      exportFileNames
-                    });
-                  }}
+                  onClick={() => handleImageExport(ExportType.gltf)}
                 >
                   {texts.modelGltf}
                 </p>
                 <p
                   key="image-export-glb"
                   className="ms-dropdown-item"
-                  onClick={() => {
-                    requestSceneExport(ExportType.glb, sceneRef.current!, setProps, {
-                      exportFilePrefix,
-                      exportFileNames
-                    });
-                  }}
+                  onClick={() => handleImageExport(ExportType.glb)}
                 >
                   {texts.modelGlb}
                 </p>
                 <p
                   key="image-export-usdz"
                   className="ms-dropdown-item"
-                  onClick={() => {
-                    requestSceneExport(ExportType.usdz, sceneRef.current!, setProps, {
-                      exportFilePrefix,
-                      exportFileNames
-                    });
-                  }}
+                  onClick={() => handleImageExport(ExportType.usdz)}
                 >
                   {texts.augmentedRealityIosOnly}
                 </p>

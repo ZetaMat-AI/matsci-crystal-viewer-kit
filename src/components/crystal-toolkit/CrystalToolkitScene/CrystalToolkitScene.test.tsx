@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { WebGLRenderer } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CrystalToolkitScene } from './CrystalToolkitScene';
 import { s2 as sceneData } from '../fixtures/simple-scene';
@@ -35,10 +36,16 @@ vi.mock('../scene/download-event', () => ({
 
 vi.mock('../scene/Scene', () => ({
   default: vi.fn(function MockScene() {
+    const canvas = document.createElement('canvas');
+    canvas.toDataURL = vi.fn(() => 'data:image/png;base64,mock');
+    const mockRenderer = Object.assign(Object.create(WebGLRenderer.prototype), {
+      domElement: canvas,
+    });
     return {
       ...sceneApi,
       scene: {},
-      renderer: { domElement: document.createElement('canvas') },
+      renderer: mockRenderer,
+      getRenderer: () => mockRenderer,
     };
   }),
 }));
@@ -375,5 +382,42 @@ describe('CrystalToolkitScene', () => {
 
     await waitFor(() => expect(Scene).toHaveBeenCalled());
     expect(container.querySelectorAll('#unique-viewer-id')).toHaveLength(1);
+  });
+
+  it('auto-downloads PNG and emits export status events when setProps is omitted', async () => {
+    const user = userEvent.setup();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const onExportStatusChange = vi.fn();
+
+    const { container } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        exportFilePrefix="MoS2"
+        onExportStatusChange={onExportStatusChange}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+
+    const dropdownButton = container.querySelector('.ms-dropdown .ms-button') as HTMLButtonElement;
+    expect(dropdownButton).not.toBeNull();
+    await user.click(dropdownButton);
+
+    const pngItem = await screen.findByText('Screenshot (PNG)');
+    await user.click(pngItem);
+
+    await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
+    expect(onExportStatusChange).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'start', filetype: 'png', filename: 'MoS2_scene.png' })
+    );
+    expect(onExportStatusChange).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'success', filetype: 'png', filename: 'MoS2_scene.png' })
+    );
+
+    clickSpy.mockRestore();
   });
 });

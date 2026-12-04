@@ -24,5 +24,6 @@ export type {
 } from './components/crystal-toolkit/scene/highlight-controller';
 export type {
   SceneExportFileNames,
-  SceneExportNamingOptions
+  SceneExportNamingOptions,
+  SceneExportStatusEvent
 } from './components/crystal-toolkit/sceneExport';

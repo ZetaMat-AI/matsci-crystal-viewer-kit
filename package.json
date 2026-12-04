@@ -1,6 +1,6 @@
 {
   "name": "@zetamat-ai/matsci-crystal-viewer-kit",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Modern React and Three.js crystal structure viewer for materials science applications.",
   "license": "MIT",
   "author": "hyacinth",

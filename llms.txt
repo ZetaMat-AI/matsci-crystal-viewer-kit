@@ -1,6 +1,6 @@
 # @zetamat-ai/matsci-crystal-viewer-kit
 
-> Modern, high-performance React and Three.js 3D crystal structure viewer toolkit for materials science applications (v0.4.0, MIT License). Extracted from matsci-ui (derived from Materials Project mp-react-components) with modern React 18/19, TypeScript, ESM, instanced rendering, multi-point atom highlights, and scoped CSS styling.
+> Modern, high-performance React and Three.js 3D crystal structure viewer toolkit for materials science applications (v0.4.1, MIT License). Extracted from matsci-ui (derived from Materials Project mp-react-components) with modern React 18/19, TypeScript, ESM, instanced rendering, multi-point atom highlights, and scoped CSS styling.
 
 ## Install
 

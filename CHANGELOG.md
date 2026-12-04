@@ -2,6 +2,15 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.4.1 - 2026-12-04
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- fix(export): auto-download PNG screenshots directly when `setProps` is not provided by the host (and add explicit `autoDownloadPng` prop for hosts using `setProps` for structure file exports)
+- feat(export): add spinning `LoaderCircle` indicator on the toolbar camera button during async PNG/GLTF/GLB/USDZ exports and prevent duplicate clicks
+- feat(export): add `onExportStatusChange` callback (`start` / `success` / `error`) and export `SceneExportStatusEvent` type from root, `./viewer`, and `./scene`
+
+
 ## 0.4.0 - 2026-12-04
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`

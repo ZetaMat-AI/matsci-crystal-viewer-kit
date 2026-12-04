@@ -26,6 +26,7 @@ import { subscribe, type Subscription } from './scene/download-event';
 import {
   requestSceneExport,
   type SceneExportFileNames,
+  type SceneExportStatusEvent,
   type SetProps
 } from './sceneExport';
 import { hasRenderableSceneData, type SceneDataLike } from './sceneComponentUtils';
@@ -58,6 +59,8 @@ type SceneLifecycleConfig = {
     setProps: SetProps;
     exportFilePrefix?: string;
     exportFileNames?: SceneExportFileNames;
+    downloadPng?: boolean;
+    onExportStatusChange?: (event: SceneExportStatusEvent) => void;
   };
   removeListeners?: boolean;
   animateOnMount?: boolean;
@@ -77,6 +80,8 @@ type UseSceneSharedEffectsConfig = {
   imageRequest?: { filetype?: ExportType; filename?: string };
   exportFilePrefix?: string;
   exportFileNames?: SceneExportFileNames;
+  downloadPng?: boolean;
+  onExportStatusChange?: (event: SceneExportStatusEvent) => void;
   setProps: SetProps;
   animation?: string;
   bypassRenderingOnData: boolean;
@@ -144,17 +149,27 @@ export const createSceneLifecycle = ({
   }
 
   const subscription = subscribe(({ filetype, filename }) => {
-    const resolved = getExportConfig?.() ?? { setProps, exportFilePrefix, exportFileNames };
+    const resolved = getExportConfig?.() ?? {
+      setProps,
+      exportFilePrefix,
+      exportFileNames,
+      downloadPng: undefined,
+      onExportStatusChange: undefined
+    };
     void requestSceneExport(
       filetype,
       scene,
       resolved.setProps,
       {
         exportFilePrefix: resolved.exportFilePrefix,
-        exportFileNames: resolved.exportFileNames
+        exportFileNames: resolved.exportFileNames,
+        downloadPng: resolved.downloadPng,
+        onExportStatusChange: resolved.onExportStatusChange
       },
       filename
-    );
+    ).catch((error) => {
+      console.error('Scene export failed:', error);
+    });
   }, id);
   return { scene, subscription };
 };
@@ -358,6 +373,8 @@ export const useSceneSharedEffects = ({
   imageRequest,
   exportFilePrefix,
   exportFileNames,
+  downloadPng,
+  onExportStatusChange,
   setProps,
   animation,
   bypassRenderingOnData,
@@ -442,15 +459,17 @@ export const useSceneSharedEffects = ({
     }
     const { filetype, filename } = imageRequest ?? {};
     if (filetype) {
-      requestSceneExport(
+      void requestSceneExport(
         filetype,
         scene.current,
         setProps,
-        { exportFilePrefix, exportFileNames },
+        { exportFilePrefix, exportFileNames, downloadPng, onExportStatusChange },
         filename
-      );
+      ).catch((error) => {
+        console.error('Scene export failed:', error);
+      });
     }
-  }, [exportFileNames, exportFilePrefix, imageRequest, scene, setProps]);
+  }, [downloadPng, exportFileNames, exportFilePrefix, imageRequest, onExportStatusChange, scene, setProps]);
 
   useEffect(() => {
     if (!scene.current || !animation) {

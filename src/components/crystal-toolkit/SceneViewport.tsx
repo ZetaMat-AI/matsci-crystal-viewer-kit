@@ -20,7 +20,7 @@ import {
   type CrystalToolkitSceneTexts
 } from './sceneControlTexts';
 import { mergeTexts } from '../../utils/text';
-import type { SceneExportFileNames } from './sceneExport';
+import type { SceneExportFileNames, SceneExportStatusEvent } from './sceneExport';
 import {
   createSceneLifecycle,
   useDismissiblePanel,
@@ -66,6 +66,8 @@ export interface SceneViewportCommonProps {
   texts?: Partial<CrystalToolkitSceneTexts>;
   exportFilePrefix?: string;
   exportFileNames?: SceneExportFileNames;
+  autoDownloadPng?: boolean;
+  onExportStatusChange?: (event: SceneExportStatusEvent) => void;
 }
 
 export interface SceneViewportRuntimeOptions {
@@ -79,7 +81,7 @@ export const SceneViewport: React.FC<
   SceneViewportCommonProps & { runtime: SceneViewportRuntimeOptions }
 > = ({
   id,
-  setProps = () => null,
+  setProps: setPropsProp,
   children,
   bottomPanel: bottomPanelProp,
   className,
@@ -105,8 +107,12 @@ export const SceneViewport: React.FC<
   texts: textsProp,
   exportFilePrefix,
   exportFileNames,
+  autoDownloadPng,
+  onExportStatusChange,
   runtime
 }) => {
+  const setProps = setPropsProp ?? (() => null);
+  const resolvedDownloadPng = autoDownloadPng ?? setPropsProp === undefined;
   const texts = mergeTexts(DEFAULT_CRYSTAL_TOOLKIT_SCENE_TEXTS, textsProp);
   const mountNodeRef = useRef<HTMLDivElement>(null);
   const mountNodeDebugRef = useRef<HTMLDivElement>(null);
@@ -114,8 +120,24 @@ export const SceneViewport: React.FC<
 
   const onObjectClickedRef = useRef(onObjectClicked);
   onObjectClickedRef.current = onObjectClicked;
-  const exportConfigRef = useRef({ setProps, exportFilePrefix, exportFileNames });
-  exportConfigRef.current = { setProps, exportFilePrefix, exportFileNames };
+  const onExportStatusChangeRef = useRef(onExportStatusChange);
+  onExportStatusChangeRef.current = onExportStatusChange;
+  const emitExportStatus = (event: SceneExportStatusEvent) =>
+    onExportStatusChangeRef.current?.(event);
+  const exportConfigRef = useRef({
+    setProps,
+    exportFilePrefix,
+    exportFileNames,
+    downloadPng: resolvedDownloadPng,
+    onExportStatusChange: emitExportStatus
+  });
+  exportConfigRef.current = {
+    setProps,
+    exportFilePrefix,
+    exportFileNames,
+    downloadPng: resolvedDownloadPng,
+    onExportStatusChange: emitExportStatus
+  };
 
   useResizeObserver<HTMLDivElement>({
     ref: mountNodeRef as React.RefObject<HTMLDivElement>,
@@ -193,6 +215,8 @@ export const SceneViewport: React.FC<
     imageRequest,
     exportFilePrefix,
     exportFileNames,
+    downloadPng: resolvedDownloadPng,
+    onExportStatusChange: emitExportStatus,
     setProps,
     animation,
     bypassRenderingOnData: runtime.bypassRenderingOnData
@@ -244,6 +268,8 @@ export const SceneViewport: React.FC<
             fileOptions={fileOptions}
             exportFilePrefix={exportFilePrefix}
             exportFileNames={exportFileNames}
+            downloadPng={resolvedDownloadPng}
+            onExportStatusChange={emitExportStatus}
             showExpandButton={showExpandButton}
             showImageButton={showImageButton}
             showExportButton={showExportButton}
