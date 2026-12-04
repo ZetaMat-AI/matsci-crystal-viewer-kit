@@ -109,10 +109,11 @@ export function CrystalViewer({ sceneJson }: { sceneJson: Record<string, unknown
 }
 
 function buildLlmsFullTxt() {
-  const viewportTypes = readOptional('src/components/crystal-toolkit/SceneViewport.tsx', 1, 75);
+  const viewportTypes = readOptional('src/components/crystal-toolkit/SceneViewport.tsx', 38, 76);
   const controlTexts = readOptional('src/components/crystal-toolkit/sceneControlTexts.ts');
+  const controlIcons = readOptional('src/components/icons/SceneIcons.tsx', 117, 129);
   const highlightTypes = readOptional('src/components/crystal-toolkit/scene/highlight-controller.ts', 18, 78);
-  const exportTypes = readOptional('src/components/crystal-toolkit/sceneExport.ts', 1, 25);
+  const exportTypes = readOptional('src/components/crystal-toolkit/sceneExport.ts', 6, 20);
 
   return `${buildLlmsTxt()}
 
@@ -130,6 +131,12 @@ ${viewportTypes}
 
 \`\`\`ts
 ${controlTexts}
+\`\`\`
+
+## CrystalToolkitSceneIcons (Optional Toolbar Icon Overrides)
+
+\`\`\`ts
+${controlIcons}
 \`\`\`
 
 ## SceneHighlightsProp (Controlled Multi-Point Atom Highlights)

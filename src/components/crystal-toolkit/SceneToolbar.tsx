@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Camera, Cog, Download, LoaderCircle, Maximize, Minimize, Undo2 } from 'lucide-react';
+import {
+  DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS,
+  type CrystalToolkitSceneIcons
+} from '../icons/SceneIcons';
 import { ButtonBar } from '../data-display/ButtonBar';
 import { Dropdown } from '../navigation/Dropdown';
 import { Tooltip } from '../data-display/Tooltip';
@@ -27,6 +30,7 @@ export interface SceneToolbarProps {
   setProps: SetProps;
   tooltipId: string;
   texts: CrystalToolkitSceneTexts;
+  icons?: CrystalToolkitSceneIcons;
   fileOptions?: string[];
   exportFilePrefix?: string;
   exportFileNames?: SceneExportFileNames;
@@ -50,6 +54,7 @@ export function SceneToolbar({
   setProps,
   tooltipId,
   texts,
+  icons = DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS,
   fileOptions,
   exportFilePrefix,
   exportFileNames,
@@ -93,7 +98,7 @@ export function SceneToolbar({
                 onToggleExpanded();
               }}
             >
-              {expanded ? <Minimize /> : <Maximize />}
+              {expanded ? icons.exitFullScreen : icons.enterFullScreen}
             </button>
           }
         >
@@ -110,7 +115,7 @@ export function SceneToolbar({
               ref={settingsTriggerRef}
               onClick={onToggleSettingsPanel}
             >
-              <Cog />
+              {icons.settings}
             </button>
           }
         >
@@ -122,7 +127,7 @@ export function SceneToolbar({
           place="left"
           trigger={
             <button className="ms-button" onClick={onResetCamera}>
-              <Undo2 />
+              {icons.resetCamera}
             </button>
           }
         >
@@ -135,9 +140,7 @@ export function SceneToolbar({
           trigger={
             <div onClick={() => hideTooltip()}>
               <Dropdown
-                triggerIcon={
-                  exportingImage ? <LoaderCircle className="mcv-spin" aria-hidden="true" /> : <Camera />
-                }
+                triggerIcon={exportingImage ? icons.exportingImage : icons.captureImage}
                 isArrowless
                 isRight
               >
@@ -181,7 +184,7 @@ export function SceneToolbar({
           place="left"
           trigger={
             <div data-tooltip-id={`export-${tooltipId}`} onClick={() => hideTooltip()}>
-              <Dropdown triggerIcon={<Download />} isArrowless isRight>
+              <Dropdown triggerIcon={icons.exportFile} isArrowless isRight>
                 {fileOptions?.map((option, i) => (
                   <p
                     key={`file-export-${i}`}

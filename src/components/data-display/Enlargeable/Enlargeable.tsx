@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Maximize, Minimize } from 'lucide-react';
+import { MaximizeIcon, MinimizeIcon } from '../../icons/SceneIcons';
 
 export interface EnlargeableProps {
   id?: string;
@@ -68,7 +68,7 @@ export const Enlargeable = ({
       >
         {!hideButton ? (
           <button className="ms-button ms-enlarge-button" data-slot="overlay-toggle" onClick={() => setExpanded(!expanded)}>
-            {expanded ? <Minimize /> : <Maximize />}
+            {expanded ? <MinimizeIcon /> : <MaximizeIcon />}
           </button>
         ) : null}
         {children}

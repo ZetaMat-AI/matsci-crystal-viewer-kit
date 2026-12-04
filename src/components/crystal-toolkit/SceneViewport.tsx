@@ -19,6 +19,10 @@ import {
   DEFAULT_CRYSTAL_TOOLKIT_SCENE_TEXTS,
   type CrystalToolkitSceneTexts
 } from './sceneControlTexts';
+import {
+  mergeSceneIcons,
+  type CrystalToolkitSceneIcons
+} from '../icons/SceneIcons';
 import { mergeTexts } from '../../utils/text';
 import type { SceneExportFileNames, SceneExportStatusEvent } from './sceneExport';
 import {
@@ -64,6 +68,7 @@ export interface SceneViewportCommonProps {
   showExportButton?: boolean;
   showPositionButton?: boolean;
   texts?: Partial<CrystalToolkitSceneTexts>;
+  icons?: Partial<CrystalToolkitSceneIcons>;
   exportFilePrefix?: string;
   exportFileNames?: SceneExportFileNames;
   autoDownloadPng?: boolean;
@@ -105,6 +110,7 @@ export const SceneViewport: React.FC<
   showExportButton = true,
   showPositionButton = true,
   texts: textsProp,
+  icons: iconsProp,
   exportFilePrefix,
   exportFileNames,
   autoDownloadPng,
@@ -114,6 +120,7 @@ export const SceneViewport: React.FC<
   const setProps = setPropsProp ?? (() => null);
   const resolvedDownloadPng = autoDownloadPng ?? setPropsProp === undefined;
   const texts = mergeTexts(DEFAULT_CRYSTAL_TOOLKIT_SCENE_TEXTS, textsProp);
+  const icons = mergeSceneIcons(iconsProp);
   const mountNodeRef = useRef<HTMLDivElement>(null);
   const mountNodeDebugRef = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
@@ -265,6 +272,7 @@ export const SceneViewport: React.FC<
             setProps={setProps}
             tooltipId={tooltipId}
             texts={texts}
+            icons={icons}
             fileOptions={fileOptions}
             exportFilePrefix={exportFilePrefix}
             exportFileNames={exportFileNames}

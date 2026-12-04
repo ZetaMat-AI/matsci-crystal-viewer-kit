@@ -420,4 +420,29 @@ describe('CrystalToolkitScene', () => {
 
     clickSpy.mockRestore();
   });
+
+  it('allows overriding toolbar icons while keeping built-in defaults for omitted slots', async () => {
+    const { container } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        icons={{
+          enterFullScreen: <span data-testid="custom-expand-icon">FS</span>,
+          settings: <span data-testid="custom-settings-icon">CFG</span>,
+        }}
+      >
+        <div>Settings Panel</div>
+      </CrystalToolkitScene>
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+
+    expect(screen.getByTestId('custom-expand-icon')).toBeInTheDocument();
+    expect(screen.getByTestId('custom-settings-icon')).toBeInTheDocument();
+    // Non-overridden buttons still render built-in inline SVG icons
+    expect(container.querySelectorAll('svg.mcv-icon').length).toBeGreaterThanOrEqual(2);
+  });
 });

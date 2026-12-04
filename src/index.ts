@@ -9,6 +9,10 @@ export {
   type CrystalToolkitSceneTexts
 } from './components/crystal-toolkit/sceneControlTexts';
 export {
+  DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS,
+  type CrystalToolkitSceneIcons
+} from './components/icons/SceneIcons';
+export {
   AnimationStyle,
   ExportType,
   Renderer,

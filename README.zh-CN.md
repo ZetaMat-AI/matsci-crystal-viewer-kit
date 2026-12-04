@@ -794,14 +794,17 @@ flowchart TD
 当前工具栏主路径支持：
 
 - 全屏
-- 截图
-- 模型导出
+- 截图与 3D 模型导出（导出中自动展示旋转加载图标并防连点）
+- 结构文件导出（通过 `fileOptions` 由宿主按需挂载）
 - 视角复位
 - 设置面板开合
+
+工具栏默认使用**零依赖内置内联 SVG 图标**（无需额外安装任何图标库），同时支持通过 `texts` 自定义全部文案，以及通过 `icons?: Partial<CrystalToolkitSceneIcons>` 按槽位（`enterFullScreen` / `exitFullScreen` / `settings` / `resetCamera` / `captureImage` / `exportingImage` / `exportFile`）替换为任意自定义 `ReactNode` 图标。
 
 核心实现位于：
 
 - [SceneToolbar.tsx](./src/components/crystal-toolkit/SceneToolbar.tsx)
+- [SceneIcons.tsx](./src/components/icons/SceneIcons.tsx)
 
 ### 选择与高亮
 
@@ -836,10 +839,10 @@ flowchart TD
 
 当前 viewer 能力包括：
 
-- PNG 截图导出
-- JSON 导出
-- 通过 scene export 链路触发 GLTF / GLB / USDZ 等模型导出
-- 宿主侧自定义导出菜单项
+- PNG 截图导出（宿主未传 `setProps` 时自动触发浏览器直接下载；已传 `setProps` 的宿主可通过 `autoDownloadPng` 显式开启直接下载）
+- 懒加载 GLTF / GLB / USDZ 3D 模型导出（异步导出期间工具栏自动展示加载动画）
+- 通过 `onExportStatusChange` 回调监听导出生命周期（`start` / `success` / `error`），便于对接宿主 Toast 或进度提示
+- 通过 `fileOptions` + `showExportButton` 挂载宿主侧自定义结构文件导出菜单（如 CIF / POSCAR / JSON）
 
 ## 样式系统与宿主覆盖
 

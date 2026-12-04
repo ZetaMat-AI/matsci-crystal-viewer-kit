@@ -433,7 +433,9 @@ Full raw JSON and Markdown reports are stored in [benchmark-results/latest.json]
 
 ### Toolbar
 
-The standard toolbar exposes fullscreen, settings, reset camera, image capture, and export actions. Tooltip text is customizable through `texts`.
+The standard toolbar exposes fullscreen, settings, reset camera, image/3D model capture, and structure export actions. Tooltip text is customizable through `texts`.
+
+All default toolbar icons are built-in zero-dependency inline SVGs (no icon library required). Any individual toolbar slot (`enterFullScreen`, `exitFullScreen`, `settings`, `resetCamera`, `captureImage`, `exportingImage`, `exportFile`) can be overridden with any `ReactNode` via `icons?: Partial<CrystalToolkitSceneIcons>`.
 
 ### Selection and Highlighting
 
@@ -449,7 +451,11 @@ The settings panel is a host slot. It supports portaled select menus without tre
 
 ### Export
 
-Image capture and scene export requests can originate from the toolbar or from host-controlled props. File names and available export entries remain host-configurable.
+Image capture (`PNG`) and lazy-loaded 3D model exports (`GLTF`, `GLB`, `USDZ`) can originate from the toolbar or from host-controlled props, with a built-in toolbar spinner and duplicate-click guard while exporting.
+
+- **Direct PNG download**: When `setProps` is omitted, clicking PNG automatically triggers a browser download. Hosts that pass `setProps` (for example, to handle `fileOptions` structure exports) remain backward-compatible and can pass `autoDownloadPng` to opt into direct PNG downloads.
+- **Export lifecycle callback**: Pass `onExportStatusChange` (`{ status: 'start' | 'success' | 'error', filetype, filename, error? }`) to drive host toast or progress UIs.
+- **Host file exports**: File names (`exportFilePrefix`, `exportFileNames`) and custom structure export menu entries (`fileOptions` + `showExportButton`) remain host-configurable.
 
 ## Styling and Host Overrides
 

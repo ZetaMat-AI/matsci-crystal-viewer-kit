@@ -48,8 +48,52 @@
 .mcv-story-hero-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.mcv-story-version-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mcv-story-version-link:hover {
+  border-color: #86efac;
+  background: #dcfce7;
+}
+
+.mcv-story-version-link.is-ahead {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.mcv-story-version-link.is-ahead:hover {
+  border-color: #fcd34d;
+  background: #fef3c7;
+}
+
+.mcv-story-version-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+
+.mcv-story-version-link.is-ahead .mcv-story-version-dot {
+  background: #d97706;
 }
 
 .mcv-lang-switch {
@@ -81,6 +125,7 @@
 .mcv-story-repo-link {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 5px 10px;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
@@ -89,6 +134,7 @@
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .mcv-story-repo-link:hover {

@@ -101,7 +101,7 @@
   justify-content: center;
 }
 
-:where(.mcv-theme, .mcv-root) svg.lucide {
+:where(.mcv-theme, .mcv-root) :is(svg.mcv-icon, svg.lucide) {
   display: inline-block;
   width: 1em;
   height: 1em;

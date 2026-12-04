@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Children, cloneElement, isValidElement, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon } from '../../icons/SceneIcons';
 
 export interface DropdownProps {
   id?: string;
@@ -109,7 +109,7 @@ export const Dropdown = ({
           {renderIcon(triggerIcon)}
           {triggerLabel ? <span>{triggerLabel}</span> : null}
           {!isArrowless ? (
-            <span className="ms-icon">{isUp ? <ChevronUp /> : <ChevronDown />}</span>
+            <span className="ms-icon">{isUp ? <ChevronUpIcon /> : <ChevronDownIcon />}</span>
           ) : null}
         </button>
       </div>

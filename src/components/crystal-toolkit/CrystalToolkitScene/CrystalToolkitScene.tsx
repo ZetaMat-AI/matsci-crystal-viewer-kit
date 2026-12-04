@@ -6,6 +6,7 @@ import {
 } from '../SceneViewport';
 
 export type { CrystalToolkitSceneTexts } from '../sceneControlTexts';
+export type { CrystalToolkitSceneIcons } from '../../icons/SceneIcons';
 export type { SceneExportFileNames } from '../sceneExport';
 
 /**
