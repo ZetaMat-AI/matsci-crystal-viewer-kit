@@ -1,145 +1,37 @@
 .mcv-story-page {
   min-height: 100vh;
-  padding: 20px 28px 32px;
-  background: #f8fafc;
+  padding: 28px 36px 48px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
 }
 
 .mcv-story-shell {
-  max-width: 1560px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
 
 .mcv-story-hero {
-  padding: 4px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 18px;
   border-bottom: 1px solid #e2e8f0;
   background: transparent;
 }
 
-.mcv-story-hero-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.mcv-story-hero-copy {
-  min-width: 0;
-  flex: 1 1 480px;
-}
-
-.mcv-story-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-bottom: 8px;
-  padding: 2px 8px;
-  border-radius: 5px;
-  border: 1px solid #dbeafe;
-  background: #eff6ff;
-  color: #1d4ed8;
+.mcv-story-eyebrow {
+  color: #64748b;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.mcv-story-hero-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.mcv-story-version-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  color: #166534;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.mcv-story-version-link:hover {
-  border-color: #86efac;
-  background: #dcfce7;
-}
-
-.mcv-story-version-link.is-ahead {
-  border-color: #fde68a;
-  background: #fffbeb;
-  color: #92400e;
-}
-
-.mcv-story-version-link.is-ahead:hover {
-  border-color: #fcd34d;
-  background: #fef3c7;
-}
-
-.mcv-story-version-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: #16a34a;
-  flex-shrink: 0;
-}
-
-.mcv-story-version-link.is-ahead .mcv-story-version-dot {
-  background: #d97706;
-}
-
-.mcv-lang-switch {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-}
-
-.mcv-lang-switch button {
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: #475569;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.mcv-lang-switch button.is-active {
-  background: #0f172a;
-  color: #ffffff;
-}
-
-.mcv-story-repo-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #1e293b;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.mcv-story-repo-link:hover {
-  border-color: #94a3b8;
-  background: #f1f5f9;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.4;
 }
 
 .mcv-story-title {
@@ -148,15 +40,25 @@
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .mcv-story-subtitle {
-  margin: 6px 0 0;
-  max-width: 780px;
-  color: #64748b;
-  font-size: 13.5px;
-  line-height: 1.6;
+  margin: 2px 0 0;
+  max-width: 72ch;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.mcv-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
 }
 
 /* Flat layout container — avoids nesting another bordered box around cards */

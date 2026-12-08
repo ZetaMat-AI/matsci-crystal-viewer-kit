@@ -22,8 +22,10 @@ function runGit(args: string[]): string {
 
 function resolveStorybookBuildInfo() {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as {
+    name?: string;
     version?: string;
   };
+  const packageName = pkg.name?.trim() || '@zetamat-ai/matsci-crystal-viewer-kit';
   const packageVersion = pkg.version?.trim() || '0.0.0';
   const latestTag = runGit(['describe', '--tags', '--abbrev=0', '--match', 'v*']);
   const commitSha = runGit(['rev-parse', '--short', 'HEAD']);
@@ -38,6 +40,7 @@ function resolveStorybookBuildInfo() {
   );
 
   return {
+    packageName,
     packageVersion,
     latestTag: latestTag || expectedTag,
     commitSha,
@@ -55,16 +58,10 @@ const config: StorybookConfig = {
     : ['../src/**/*.stories.@(ts|tsx)'],
   addons: [],
   framework: '@storybook/react-vite',
-  async viteFinal(viteConfig) {
-    const buildInfo = resolveStorybookBuildInfo();
-    return {
-      ...viteConfig,
-      define: {
-        ...viteConfig.define,
-        __STORYBOOK_BUILD_INFO__: JSON.stringify(buildInfo),
-      },
-    };
-  },
+  env: (existing) => ({
+    ...existing,
+    STORYBOOK_BUILD_INFO: JSON.stringify(resolveStorybookBuildInfo()),
+  }),
 };
 
 export default config;
