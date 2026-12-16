@@ -262,4 +262,54 @@ describe('createMeasurementController', () => {
 
     controller.destroy();
   });
+
+  it('invokes onBeforeDimChange before capturing or restoring dimmed materials so hover tints never stick', () => {
+    const rootScene = new THREE.Scene();
+    const crystalRoot = new THREE.Group();
+    const sphereHost = new THREE.Object3D();
+    const baseHex = '#c89b2c';
+    const hoverHex = '#ffff55';
+    const sphereMat = new THREE.MeshStandardMaterial({ color: baseHex });
+    const sphereMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5), sphereMat);
+    sphereHost.add(sphereMesh);
+    crystalRoot.add(sphereHost);
+    rootScene.add(crystalRoot);
+
+    let hovered = false;
+    const clearHover = () => {
+      if (!hovered) return;
+      hovered = false;
+      (sphereMesh.material as THREE.MeshStandardMaterial).color.set(baseHex);
+    };
+
+    const controller = createMeasurementController(rootScene, {
+      onBeforeDimChange: clearHover
+    });
+    controller.setFocusContext({
+      rootObject: crystalRoot,
+      threeUUIDToJsonObject: { [sphereHost.uuid]: { type: 'spheres' } }
+    });
+    controller.configure({ enabled: true, mode: 'distance' });
+
+    // Simulate hovering over the atom right as the user clicks to complete the measurement.
+    controller.pickAtom(makeAtom('1', [0, 0, 0]));
+    hovered = true;
+    sphereMat.color.set(hoverHex);
+    controller.pickAtom(makeAtom('2', [0, 0, 2.4]));
+
+    expect(controller.isDimmingActive()).toBe(true);
+    expect(hovered).toBe(false);
+    // Original material must have been restored to baseHex BEFORE dimming swapped it out.
+    expect(`#${sphereMat.color.getHexString()}`).toBe(baseHex);
+
+    // Closing measurement mode restores the clean base-colored original material immediately.
+    controller.configure({ enabled: false, mode: 'distance' });
+    expect(controller.isDimmingActive()).toBe(false);
+    expect(sphereMesh.material).toBe(sphereMat);
+    expect(`#${(sphereMesh.material as THREE.MeshStandardMaterial).color.getHexString()}`).toBe(
+      baseHex
+    );
+
+    controller.destroy();
+  });
 });

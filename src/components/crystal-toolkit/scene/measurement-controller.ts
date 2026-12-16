@@ -677,7 +677,19 @@ function cloneDimmedMaterial(material: THREE.Material, opacity: number): THREE.M
   return cloned;
 }
 
-export function createMeasurementController(rootScene: THREE.Scene): MeasurementController {
+export type CreateMeasurementControllerOptions = {
+  /**
+   * Invoked immediately before dimming swaps or restores scene materials so
+   * transient hover tints (on Mesh materials or InstancedMesh instanceColor)
+   * are cleared before original materials are captured or restored.
+   */
+  onBeforeDimChange?: () => void;
+};
+
+export function createMeasurementController(
+  rootScene: THREE.Scene,
+  options?: CreateMeasurementControllerOptions
+): MeasurementController {
   const group = new THREE.Group();
   group.name = MEASUREMENTS_GROUP_NAME;
   group.visible = false;
@@ -698,6 +710,9 @@ export function createMeasurementController(rootScene: THREE.Scene): Measurement
   let appliedDimOpacity: number | null = null;
 
   const restoreBackgroundDimming = () => {
+    if (dimmedMaterials.size > 0 || hiddenSurfaces.size > 0 || appliedDimOpacity !== null) {
+      options?.onBeforeDimChange?.();
+    }
     dimmedMaterials.forEach(({ original, cloned }, obj) => {
       obj.material = original;
       cloned.forEach((mat) => mat.dispose());
@@ -732,6 +747,7 @@ export function createMeasurementController(rootScene: THREE.Scene): Measurement
     }
 
     restoreBackgroundDimming();
+    options?.onBeforeDimChange?.();
     appliedDimOpacity = config.dimOpacity;
 
     rootObject.traverse((child) => {

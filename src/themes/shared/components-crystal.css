@@ -595,6 +595,13 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: 0 0 auto;
+}
+
 :where(.mcv-theme, .mcv-root) .ms-scene-measurement-clear {
   border: 0;
   background: transparent;
@@ -603,9 +610,30 @@
   color: #64748b;
   font-size: 11px;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene-measurement-clear:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-close:hover {
   background: #f1f5f9;
   color: #0f172a;
 }

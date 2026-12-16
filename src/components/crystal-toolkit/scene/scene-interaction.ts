@@ -42,6 +42,7 @@ type CreateSceneInteractionControllerArgs<T> = {
 export interface SceneInteractionController {
   pointerDownListener: (event: Event) => void;
   mouseMoveListener: (event: Event) => void;
+  mouseLeaveListener: () => void;
   clickListener: (event: Event) => void;
   getHoverPickingPasses(): number;
   dispose(): void;
@@ -132,6 +133,17 @@ export function createSceneInteractionController<T>({
         }
       } else {
         console.warn('No mousemove implementation for SVG');
+      }
+    },
+    mouseLeaveListener() {
+      if (pendingFrameId !== undefined) {
+        cancelAnimationFrame(pendingFrameId);
+        pendingFrameId = undefined;
+      }
+      pendingPointerPosition = null;
+      updatePointerState(false);
+      if (tooltipController.hideTooltipIfNeeded()) {
+        renderScene();
       }
     },
     clickListener(event) {

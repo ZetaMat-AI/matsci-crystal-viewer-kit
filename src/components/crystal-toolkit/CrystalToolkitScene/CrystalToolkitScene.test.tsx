@@ -446,6 +446,20 @@ describe('CrystalToolkitScene', () => {
       }),
       expect.any(Function)
     );
+
+    const closeButton = container.querySelector(
+      '[data-measurement-control="close"]'
+    ) as HTMLButtonElement;
+    expect(closeButton).not.toBeNull();
+
+    await user.click(closeButton);
+    expect(container.querySelector('[data-slot="measurement-panel"]')).toBeNull();
+    expect(sceneApi.setMeasurement).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        enabled: false,
+      }),
+      expect.any(Function)
+    );
   });
 
   it('hides the custom export button when no fileOptions are provided', async () => {

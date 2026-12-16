@@ -2,6 +2,15 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.5.1 - 2026-12-16
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- feat(measurement): add a direct close (`×`) button in the top-right header of the built-in measurement HUD to exit measurement mode without reopening the toolbar
+- fix(measurement): automatically clear active atom selections and pause `HighlightController` overlays when entering measurement mode so dimmed background atoms never expose solid halo artifacts (restoring highlights cleanly on exit)
+- fix(measurement): clear transient hover tints before dimming captures/restores scene materials, clear hover before reading picked atom colors, and clear hover on canvas `mouseleave` so measured atoms immediately return to their true base color when exiting measurement mode
+
+
 ## 0.5.0 - 2026-12-16
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`

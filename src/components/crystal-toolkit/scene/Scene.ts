@@ -280,6 +280,7 @@ export default class Scene {
       this.interactionController.pointerDownListener
     );
     this.renderer.domElement.addEventListener('mousemove', this.interactionController.mouseMoveListener);
+    this.renderer.domElement.addEventListener('mouseleave', this.interactionController.mouseLeaveListener);
     this.renderer.domElement.addEventListener('click', this.interactionController.clickListener);
   }
 
@@ -723,11 +724,12 @@ export default class Scene {
       if (meta?.isDragClick) {
         return;
       }
+      const hoverCleared = this.tooltipHelper.hideTooltipIfNeeded();
       const atom = this.resolveMeasurementAtomFromClick(p);
       const changed = atom
         ? this.measurementController.pickAtom(atom)
         : this.measurementController.clearDraft();
-      if (changed) {
+      if (changed || hoverCleared) {
         this.renderScene();
       }
       return;
@@ -853,7 +855,11 @@ export default class Scene {
     (this.outlineScene as any).autoUpdate = false;
     this.selectionController = createSelectionController(this.outlineScene);
     this.highlightController = createHighlightController(this.scene);
-    this.measurementController = createMeasurementController(this.scene);
+    this.measurementController = createMeasurementController(this.scene, {
+      onBeforeDimChange: () => {
+        this.tooltipHelper.hideTooltipIfNeeded();
+      }
+    });
     const isPhonon = sceneJson?.app === 'phonon';
     this.animationHelper = isPhonon
       ? createPhononAnimationController(
@@ -1094,6 +1100,10 @@ export default class Scene {
     if (!this.highlightController) {
       return;
     }
+    if (this.measurementController?.isEnabled()) {
+      this.highlightController.clear();
+      return;
+    }
     this.highlightController.sync(this.currentHighlights, {
       threeUUIDToJsonObject: this.threeUUIDTojsonObject,
       computeIdToThree: this.computeIdToThree,
@@ -1125,11 +1135,39 @@ export default class Scene {
     if (this.destroyed || !this.scene || !this.measurementController) {
       return;
     }
+    const wasEnabled = this.measurementController.isEnabled();
+    const hoverCleared = this.tooltipHelper.hideTooltipIfNeeded();
     const changed = this.measurementController.configure(measurement, onChange);
-    if (this.measurementController.shouldSuppressSelectionIndicator()) {
+    const isEnabled = this.measurementController.isEnabled();
+    let needsRender = changed || hoverCleared;
+
+    if (!wasEnabled && isEnabled) {
+      const hadSelection = this.selectionController.hasSelection();
+      if (this.selectionController.clearSelection()) {
+        this.outlineDirty = true;
+        needsRender = true;
+      }
+      if (hadSelection) {
+        this.clickCallback([]);
+      }
+      if (this.settings.secondaryObjectView) {
+        this.inset.showAxis();
+      }
+      this.clearScreenSelectionIndicators();
+      if (this.highlightController?.isEnabled()) {
+        this.highlightController.clear();
+        needsRender = true;
+      }
+    } else if (wasEnabled && !isEnabled) {
+      needsRender = true;
+      if (this.currentHighlights !== undefined) {
+        this.syncHighlights();
+      }
+    } else if (this.measurementController.shouldSuppressSelectionIndicator()) {
       this.clearScreenSelectionIndicators();
     }
-    if (changed) {
+
+    if (needsRender) {
       this.renderScene();
     }
   }
@@ -1449,6 +1487,7 @@ export default class Scene {
     if (domElement && this.interactionController) {
       domElement.removeEventListener('pointerdown', this.interactionController.pointerDownListener);
       domElement.removeEventListener('mousemove', this.interactionController.mouseMoveListener);
+      domElement.removeEventListener('mouseleave', this.interactionController.mouseLeaveListener);
       domElement.removeEventListener('click', this.interactionController.clickListener);
     }
   }

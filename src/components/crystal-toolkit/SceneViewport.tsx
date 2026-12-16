@@ -416,16 +416,38 @@ export const SceneViewport: React.FC<
                       : texts.measureDihedral}
                 </span>
               )}
-              {(measurementSnapshot.measurements.length > 0 ||
-                measurementSnapshot.draftAtoms.length > 0) && (
-                <button
-                  type="button"
-                  className="ms-scene-measurement-clear"
-                  onClick={() => scene.current?.clearMeasurements()}
-                >
-                  {texts.measureClear}
-                </button>
-              )}
+              <div className="ms-scene-measurement-header-actions">
+                {(measurementSnapshot.measurements.length > 0 ||
+                  measurementSnapshot.draftAtoms.length > 0) && (
+                  <button
+                    type="button"
+                    className="ms-scene-measurement-clear"
+                    onClick={() => scene.current?.clearMeasurements()}
+                  >
+                    {texts.measureClear}
+                  </button>
+                )}
+                {!isMeasurementControlled && (
+                  <button
+                    type="button"
+                    className="ms-scene-measurement-close"
+                    data-measurement-control="close"
+                    aria-label={texts.exitMeasure}
+                    title={texts.exitMeasure}
+                    onClick={() => setInternalMeasurementEnabled(false)}
+                  >
+                    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                      <path
+                        d="M3 3l6 6M9 3l-6 6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
             </div>
             <div className="ms-scene-measurement-meta">
               <div className="ms-scene-measurement-hint">
