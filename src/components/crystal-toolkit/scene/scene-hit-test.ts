@@ -66,6 +66,8 @@ export function createSceneHitTester<T>({
 
         return {
           point,
+          hitObject: intersection.object,
+          instanceId: intersection.instanceId,
           object: resolveParentObject(intersection.object, intersection.instanceId)
         };
       });

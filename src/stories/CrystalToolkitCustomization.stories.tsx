@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { CameraContextProvider, CrystalToolkitScene } from '../index'
+import {
+  CameraContextProvider,
+  CrystalToolkitScene,
+  DEFAULT_SCENE_TOOLBAR_ORDER,
+  type SceneToolbarAction,
+} from '../index'
 import { s2 } from '../components/crystal-toolkit/fixtures/simple-scene'
 import { demoFixtures } from '../demo/fixtureIndex'
 import { getSceneControlTexts, useStoryLocale } from './storyI18n'
@@ -194,4 +199,259 @@ export const CustomPanelsAndTheming: Story = {
     data: s2,
   },
   render: () => <CustomizationDemo />,
+}
+
+const TOOLBAR_ACTION_LABELS: Record<SceneToolbarAction, { en: string; 'zh-CN': string }> = {
+  expand: { en: 'Full screen', 'zh-CN': '全屏查看' },
+  settings: { en: 'Settings panel', 'zh-CN': '显示设置' },
+  measurement: { en: 'Measurement', 'zh-CN': '键长/键角测量' },
+  resetCamera: { en: 'Reset camera', 'zh-CN': '重置视角' },
+  captureImage: { en: 'Capture / 3D export', 'zh-CN': '截图与 3D 导出' },
+  exportFile: { en: 'Export file (CIF/POSCAR)', 'zh-CN': '导出结构文件' },
+}
+
+function ToolbarOrderAndOverflowDemo() {
+  const { locale, t } = useStoryLocale()
+  const texts = getSceneControlTexts(locale)
+  const fixture = demoFixtures[0]
+
+  const [order, setOrder] = useState<SceneToolbarAction[]>([
+    'measurement',
+    'expand',
+    'resetCamera',
+    'settings',
+    'captureImage',
+    'exportFile',
+  ])
+  const [maxVisible, setMaxVisible] = useState<number>(3)
+
+  const moveItem = (index: number, delta: -1 | 1) => {
+    const target = index + delta
+    if (target < 0 || target >= order.length) return
+    setOrder((prev) => {
+      const next = prev.slice()
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
+  }
+
+  return (
+    <StoryShell
+      badge={t({
+        en: 'Customizable Toolbar Order & Overflow Flyout',
+        'zh-CN': '工具栏自由排序与折叠侧边弹出',
+      })}
+      title={t({
+        en: 'Toolbar Order & Hover Overflow (`toolbarOrder` / `toolbarMaxVisible`)',
+        'zh-CN': '工具栏顺序自定义与「…」悬停侧边弹出',
+      })}
+      subtitle={t({
+        en: 'Reorder toolbar actions freely with `toolbarOrder`, and limit directly visible buttons with `toolbarMaxVisible` — extra actions collapse into `…` and fly out horizontally on hover.',
+        'zh-CN':
+          '通过 `toolbarOrder` 自由调整操作栏顺序，配合 `toolbarMaxVisible` 指定默认展示数量，超出项自动收纳至「…」按钮中，鼠标悬停即向左侧平滑弹出。',
+      })}
+    >
+      <div className="mcv-showcase-split">
+        <aside className="mcv-story-card">
+          <div className="mcv-control-panel">
+            <div className="mcv-control-group">
+              <span className="mcv-control-label">
+                {t({
+                  en: `Default Visible Buttons (toolbarMaxVisible: ${maxVisible === 6 ? 'All' : maxVisible})`,
+                  'zh-CN': `默认直接展示数量（toolbarMaxVisible：${maxVisible === 6 ? '全部' : maxVisible}）`,
+                })}
+              </span>
+              <div className="mcv-range-row">
+                <input
+                  type="range"
+                  min={1}
+                  max={6}
+                  step={1}
+                  value={maxVisible}
+                  onChange={(event) => setMaxVisible(Number(event.target.value))}
+                />
+                <span className="mcv-range-value">
+                  {maxVisible === 6 ? t({ en: 'All', 'zh-CN': '全部' }) : maxVisible}
+                </span>
+              </div>
+              <div className="mcv-chip-row">
+                <button
+                  type="button"
+                  className="mcv-chip"
+                  onClick={() => {
+                    setOrder(['measurement', 'expand', 'resetCamera', 'settings', 'captureImage', 'exportFile'])
+                    setMaxVisible(3)
+                  }}
+                >
+                  {t({ en: 'Preset: 3 + More', 'zh-CN': '预设：显示 3 个 + …' })}
+                </button>
+                <button
+                  type="button"
+                  className="mcv-chip"
+                  onClick={() => {
+                    setOrder([...DEFAULT_SCENE_TOOLBAR_ORDER])
+                    setMaxVisible(2)
+                  }}
+                >
+                  {t({ en: 'Preset: 2 + More', 'zh-CN': '预设：显示 2 个 + …' })}
+                </button>
+                <button
+                  type="button"
+                  className="mcv-chip"
+                  onClick={() => {
+                    setOrder([...DEFAULT_SCENE_TOOLBAR_ORDER])
+                    setMaxVisible(6)
+                  }}
+                >
+                  {t({ en: 'Show All', 'zh-CN': '全部展开' })}
+                </button>
+              </div>
+            </div>
+
+            <div className="mcv-control-group">
+              <span className="mcv-control-label">
+                {t({ en: 'Action Order (toolbarOrder)', 'zh-CN': '操作项顺序（点击上下调整）' })}
+              </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {order.map((action, index) => {
+                  const collapsed = maxVisible < 6 && index >= maxVisible
+                  return (
+                    <div
+                      key={action}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        padding: '6px 10px',
+                        borderRadius: 6,
+                        border: '1px solid #e2e8f0',
+                        background: collapsed ? '#f8fafc' : '#ffffff',
+                        fontSize: 12,
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
+                          {index + 1}.
+                        </span>
+                        <span style={{ color: '#0f172a', fontWeight: 500 }}>
+                          {t(TOOLBAR_ACTION_LABELS[action])}
+                        </span>
+                        {collapsed && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              padding: '1px 5px',
+                              borderRadius: 4,
+                              background: '#e2e8f0',
+                              color: '#475569',
+                            }}
+                          >
+                            …
+                          </span>
+                        )}
+                      </span>
+                      <span style={{ display: 'inline-flex', gap: 4 }}>
+                        <button
+                          type="button"
+                          className="mcv-chip"
+                          disabled={index === 0}
+                          onClick={() => moveItem(index, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="mcv-chip"
+                          disabled={index === order.length - 1}
+                          onClick={() => moveItem(index, 1)}
+                        >
+                          ↓
+                        </button>
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="mcv-control-group">
+              <span className="mcv-control-label">
+                {t({ en: 'Current Props', 'zh-CN': '当前配置代码' })}
+              </span>
+              <pre className="mcv-code-box">
+                {JSON.stringify(
+                  {
+                    toolbarOrder: order,
+                    toolbarMaxVisible: maxVisible === 6 ? undefined : maxVisible,
+                  },
+                  null,
+                  2
+                )}
+              </pre>
+            </div>
+          </div>
+        </aside>
+
+        <section className="mcv-story-card">
+          <div className="mcv-story-card-header">
+            <h2 className="mcv-story-card-title">{fixture.formula}</h2>
+            <p className="mcv-story-card-subtitle">
+              {t({
+                en: 'Hover over the `…` button at the bottom of the right toolbar to reveal remaining actions horizontally.',
+                'zh-CN': '将鼠标移到右侧工具栏底部的「…」按钮上，其余操作项会向左侧横向弹出。',
+              })}
+            </p>
+          </div>
+          <div className="mcv-story-card-body">
+            <CameraContextProvider>
+              <CrystalToolkitScene
+                data={fixture.payload.scene}
+                sceneSize="100%"
+                className="mcv-story-viewer"
+                settings={{
+                  renderer: 'webgl',
+                  background: '#ffffff',
+                  staticScene: true,
+                  extractAxis: true,
+                  secondaryObjectView: true,
+                  defaultZoom: 0.9,
+                }}
+                inletSize={104}
+                inletPadding={18}
+                axisView="SW"
+                texts={texts}
+                fileOptions={['CIF', 'POSCAR']}
+                showControls
+                showExpandButton
+                showMeasurementButton
+                showImageButton
+                showExportButton
+                showPositionButton
+                toolbarOrder={order}
+                toolbarMaxVisible={maxVisible === 6 ? undefined : maxVisible}
+              >
+                <div className="mcv-slot-settings">
+                  <h4>{t({ en: 'Display Settings', 'zh-CN': '显示设置' })}</h4>
+                  <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+                    {t({
+                      en: 'Settings panel still opens normally even when collapsed into overflow.',
+                      'zh-CN': '即使收纳进「…」菜单，点击齿轮依然可以正常展开设置面板。',
+                    })}
+                  </p>
+                </div>
+              </CrystalToolkitScene>
+            </CameraContextProvider>
+          </div>
+        </section>
+      </div>
+    </StoryShell>
+  )
+}
+
+export const ToolbarOrderAndOverflow: Story = {
+  args: {
+    data: s2,
+  },
+  render: () => <ToolbarOrderAndOverflowDemo />,
 }

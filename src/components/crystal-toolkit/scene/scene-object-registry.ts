@@ -11,6 +11,7 @@ export interface SceneObjectRegistry<T> {
   reset(): void;
   registerObject(hostObject: Object3D, jsonObject: T): void;
   getClickableObjects(): Object3D[];
+  getSphereObjects(): Object3D[];
   getTooltipObjects(): Object3D[];
   getInteractiveObjects(): Object3D[];
   /**
@@ -18,38 +19,53 @@ export interface SceneObjectRegistry<T> {
    * `InstancedMesh` instance index when one was provided by raycasting.
    */
   getParentObject(object: Object3D, instanceId?: number): RegisteredSceneObject<T> | null;
+  /**
+   * Resolves a hit sphere mesh to its registered sphere host object even if the
+   * scene JSON did not mark `clickable: true` (used by interactive measurement mode).
+   */
+  getSphereParentObject(object: Object3D, instanceId?: number): RegisteredSceneObject<T> | null;
 }
 
 export function createSceneObjectRegistry<T>(): SceneObjectRegistry<T> {
   const clickableObjects: Object3D[] = [];
+  const sphereObjects: Object3D[] = [];
   const tooltipObjects: Object3D[] = [];
   const interactiveObjects: Object3D[] = [];
   let objectDictionary: Record<number, T> = {};
+  let sphereObjectDictionary: Record<number, T> = {};
 
   const findRegisteredParent = (
     object: Object3D,
+    dictionary: Record<number, T>,
     instanceId?: number
   ): RegisteredSceneObject<T> | null => {
     if (!object.parent || !object.parent.visible || !object.visible) {
       return null;
     }
 
-    if (!objectDictionary[object.id]) {
-      return findRegisteredParent(object.parent, instanceId);
+    if (!dictionary[object.id]) {
+      return findRegisteredParent(object.parent, dictionary, instanceId);
     }
 
-    return { sceneObject: object, jsonObject: objectDictionary[object.id], instanceId };
+    return { sceneObject: object, jsonObject: dictionary[object.id], instanceId };
   };
 
   return {
     reset() {
       clickableObjects.length = 0;
+      sphereObjects.length = 0;
       tooltipObjects.length = 0;
       interactiveObjects.length = 0;
       objectDictionary = {};
+      sphereObjectDictionary = {};
     },
     registerObject(hostObject, jsonObject) {
       const typedJson = jsonObject as Record<string, any>;
+
+      if (typedJson.type === 'spheres') {
+        sphereObjects.push(hostObject);
+        sphereObjectDictionary[hostObject.id] = jsonObject;
+      }
 
       if (typedJson.clickable) {
         clickableObjects.push(hostObject);
@@ -70,6 +86,9 @@ export function createSceneObjectRegistry<T>(): SceneObjectRegistry<T> {
     getClickableObjects() {
       return clickableObjects;
     },
+    getSphereObjects() {
+      return sphereObjects;
+    },
     getTooltipObjects() {
       return tooltipObjects;
     },
@@ -77,7 +96,10 @@ export function createSceneObjectRegistry<T>(): SceneObjectRegistry<T> {
       return interactiveObjects;
     },
     getParentObject(object, instanceId) {
-      return findRegisteredParent(object, instanceId);
+      return findRegisteredParent(object, objectDictionary, instanceId);
+    },
+    getSphereParentObject(object, instanceId) {
+      return findRegisteredParent(object, sphereObjectDictionary, instanceId);
     }
   };
 }

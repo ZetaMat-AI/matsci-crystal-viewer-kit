@@ -16,6 +16,9 @@ const sceneApi = vi.hoisted(() => ({
   addToScene: vi.fn(),
   toggleVisibility: vi.fn(),
   setHighlights: vi.fn(),
+  setMeasurement: vi.fn(),
+  clearMeasurements: vi.fn(),
+  removeMeasurement: vi.fn(),
   updateSettings: vi.fn(() => false),
   updateInsetSettings: vi.fn(),
   updateCamera: vi.fn(),
@@ -351,6 +354,98 @@ describe('CrystalToolkitScene', () => {
       background: '#0f172a',
     });
     expect(sceneApi.addToScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports custom toolbarOrder and collapses extra actions into the hover overflow flyout', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        fileOptions={['CIF']}
+        showMeasurementButton
+        toolbarOrder={['measurement', 'resetCamera', 'expand', 'captureImage', 'exportFile']}
+        toolbarMaxVisible={2}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+
+    const toolbar = container.querySelector('[data-slot="toolbar"]') as HTMLElement;
+    expect(toolbar).not.toBeNull();
+
+    // Main vertical toolbar renders the first 2 ordered actions + the `...` overflow button.
+    const primaryActionNodes = Array.from(toolbar.children)
+      .filter((child) => !child.matches('[data-slot="toolbar-overflow"]'))
+      .map((child) =>
+        child.getAttribute('data-toolbar-action') ??
+        child.querySelector('[data-toolbar-action]')?.getAttribute('data-toolbar-action')
+      );
+    expect(primaryActionNodes).toEqual(['measurement', 'resetCamera']);
+
+    const overflowContainer = toolbar.querySelector('[data-slot="toolbar-overflow"]') as HTMLElement;
+    const overflowPanel = toolbar.querySelector(
+      '[data-slot="toolbar-overflow-panel"]'
+    ) as HTMLElement;
+    expect(overflowContainer).not.toBeNull();
+    expect(overflowPanel).not.toBeNull();
+    expect(overflowPanel.classList.contains('ms-is-open')).toBe(false);
+
+    const overflowActionNodes = Array.from(overflowPanel.children).map(
+      (child) =>
+        child.getAttribute('data-toolbar-action') ??
+        child.querySelector('[data-toolbar-action]')?.getAttribute('data-toolbar-action')
+    );
+    expect(overflowActionNodes).toEqual(['expand', 'captureImage', 'exportFile']);
+
+    // Hovering over the `...` trigger opens the side flyout.
+    const moreButton = overflowContainer.querySelector(
+      '[data-toolbar-action="more"]'
+    ) as HTMLButtonElement;
+    await user.hover(moreButton);
+    expect(overflowPanel.classList.contains('ms-is-open')).toBe(true);
+  });
+
+  it('toggles keepMultiple inside the built-in measurement toolbar HUD', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        showMeasurementButton
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+
+    const measureButton = container.querySelector(
+      '[data-toolbar-action="measurement"]'
+    ) as HTMLButtonElement;
+    expect(measureButton).not.toBeNull();
+    await user.click(measureButton);
+
+    const keepMultipleButton = container.querySelector(
+      '[data-measurement-control="keep-multiple"]'
+    ) as HTMLButtonElement;
+    expect(keepMultipleButton).not.toBeNull();
+    expect(keepMultipleButton.getAttribute('aria-pressed')).toBe('false');
+
+    await user.click(keepMultipleButton);
+    expect(keepMultipleButton.getAttribute('aria-pressed')).toBe('true');
+    expect(sceneApi.setMeasurement).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        enabled: true,
+        mode: 'distance',
+        keepMultiple: true,
+      }),
+      expect.any(Function)
+    );
   });
 
   it('hides the custom export button when no fileOptions are provided', async () => {

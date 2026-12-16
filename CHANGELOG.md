@@ -2,6 +2,19 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.5.0 - 2026-12-16
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- feat(measurement): add built-in interactive 3D bond length (2 atoms), bond angle (3 atoms), and dihedral torsion (4 atoms) measurement via `MeasurementController` without rebuilding the scene graph
+- feat(measurement): support both zero-boilerplate built-in mode (`showMeasurementButton` with mode switcher, `keepMultiple` toggle, and live readout HUD) and controlled headless mode (`measurement`, `measurementAction`, `onMeasurementChange`, `showMeasurementPanel`), plus exported geometry helpers (`computeDistance`, `computeBondAngle`, `computeDihedralAngle`)
+- feat(measurement): add double-rim silhouette atom highlights, 3D dashed cylinder rods, curved angle arc tubes, drag-click protection, and smart focus dimming (`dimUnselected`) that hides distracting coordination polyhedra while keeping measured atoms opaque
+- feat(toolbar): add `toolbarOrder` for custom action ordering and `toolbarMaxVisible` to collapse overflow actions into a `…` button with a horizontal hover side flyout
+- feat(icons): replace `lucide-react` dependency with built-in zero-dependency inline SVG icons and overridable `icons` toolbar slots
+- fix(styles): fix overlapping dark border seams in the vertical toolbar, refine panel borders/radii and restrained slate color tokens, and unlock full-width/full-height rectangular viewport rendering with immediate orthographic camera aspect sync
+- chore(build): migrate packaging and test runner to Vite+ (`vp pack` / Vitest 5) and add interactive Storybook demos for measurement and toolbar customization
+
+
 ## 0.4.1 - 2026-12-04
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`

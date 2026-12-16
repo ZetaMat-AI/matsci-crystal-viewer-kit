@@ -35,6 +35,14 @@ import {
   type HighlightController,
   type SceneHighlightsProp
 } from './highlight-controller';
+import {
+  createMeasurementController,
+  MEASUREMENTS_GROUP_NAME,
+  type MeasurementController,
+  type SceneMeasurementAtom,
+  type SceneMeasurementProp,
+  type SceneMeasurementSnapshot
+} from './measurement-controller';
 import { buildSceneGraph } from './scene-graph';
 import {
   applyOrthographicCameraFrame,
@@ -110,6 +118,7 @@ export default class Scene {
   private selectionController: SelectionController<SceneJsonLike>;
   private highlightController!: HighlightController;
   private currentHighlights: SceneHighlightsProp | undefined = undefined;
+  private measurementController!: MeasurementController;
 
   private threeUUIDTojsonObject: Record<string, SceneJsonLike> = {};
   private computeIdToThree: { [id: string]: THREE.Object3D } = {};
@@ -242,15 +251,34 @@ export default class Scene {
       tooltipController: this.tooltipHelper,
       renderer: this.renderer,
       domElement: this.renderer.domElement as HTMLElement,
-      getClickableObjects: () => this.objectRegistry.getClickableObjects(),
-      getInteractiveObjects: () => this.objectRegistry.getInteractiveObjects(),
+      isMeasurementEnabled: () => this.measurementController?.isEnabled() ?? false,
+      getClickableObjects: () =>
+        this.measurementController?.isEnabled()
+          ? this.objectRegistry.getSphereObjects()
+          : this.objectRegistry.getClickableObjects(),
+      getInteractiveObjects: () => {
+        if (!this.measurementController?.isEnabled()) {
+          return this.objectRegistry.getInteractiveObjects();
+        }
+        const spheres = this.objectRegistry.getSphereObjects();
+        const interactive = this.objectRegistry.getInteractiveObjects();
+        if (interactive.length === 0) {
+          return spheres;
+        }
+        return Array.from(new Set([...spheres, ...interactive]));
+      },
       getClickedReference: (clientX, clientY, objectsToCheck) =>
         this.hitTester.getClickedReference(clientX, clientY, objectsToCheck),
       getIntersectedReferences: (clientX, clientY, objectsToCheck) =>
         this.hitTester.getIntersectedReferences(clientX, clientY, objectsToCheck),
       renderScene: () => this.renderScene(),
-      onClickReference: (reference, event) => this.onClickImplementation(reference, event)
+      onClickReference: (reference, event, meta) =>
+        this.onClickImplementation(reference, event, meta)
     });
+    this.renderer.domElement.addEventListener(
+      'pointerdown',
+      this.interactionController.pointerDownListener
+    );
     this.renderer.domElement.addEventListener('mousemove', this.interactionController.mouseMoveListener);
     this.renderer.domElement.addEventListener('click', this.interactionController.clickListener);
   }
@@ -414,7 +442,10 @@ export default class Scene {
       return;
     }
 
-    if (this.highlightController?.shouldSuppressSelectionIndicator()) {
+    if (
+      this.highlightController?.shouldSuppressSelectionIndicator() ||
+      this.measurementController?.shouldSuppressSelectionIndicator()
+    ) {
       this.clearScreenSelectionIndicators();
       return;
     }
@@ -549,7 +580,159 @@ export default class Scene {
     this.renderScene();
   }
 
-  private onClickImplementation(p: SceneClickReference, e: MouseEvent) {
+  private resolveMeasurementAtomFromClick(p: SceneClickReference): SceneMeasurementAtom | null {
+    if (!p?.object || !p.hitObject) {
+      return null;
+    }
+    const { sceneObject, jsonObject, instanceId } = p.object;
+    if (jsonObject?.type !== 'spheres') {
+      return null;
+    }
+
+    const hitObject = p.hitObject;
+    hitObject.updateWorldMatrix(true, false);
+    const center = new THREE.Vector3();
+    const worldScale = new THREE.Vector3(1, 1, 1);
+    const scratchQuat = new THREE.Quaternion();
+    let positionIndex = 0;
+    let id = hitObject.uuid;
+    let resolvedRadius: number | null = null;
+    let resolvedColor: string | undefined;
+
+    const instancedMesh = hitObject as THREE.InstancedMesh;
+    if (instancedMesh.isInstancedMesh && typeof instanceId === 'number') {
+      instancedMesh.getMatrixAt(instanceId, scratchInstanceMatrix);
+      scratchWorldMatrix.multiplyMatrices(instancedMesh.matrixWorld, scratchInstanceMatrix);
+      scratchWorldMatrix.decompose(center, scratchQuat, worldScale);
+      const maxScale = Math.max(
+        Math.abs(worldScale.x),
+        Math.abs(worldScale.y),
+        Math.abs(worldScale.z)
+      );
+      if (Number.isFinite(maxScale) && maxScale > 0) {
+        resolvedRadius = maxScale;
+      }
+      if (instancedMesh.instanceColor) {
+        const colorScratch = new THREE.Color();
+        instancedMesh.getColorAt(instanceId, colorScratch);
+        resolvedColor = `#${colorScratch.getHexString()}`;
+      }
+      positionIndex = instanceId;
+      id = `${hitObject.uuid}:${instanceId}`;
+    } else {
+      hitObject.matrixWorld.decompose(center, scratchQuat, worldScale);
+      const childIdx = sceneObject.children.indexOf(hitObject);
+      if (childIdx >= 0) {
+        positionIndex = childIdx;
+      }
+      const meshGeom = (hitObject as THREE.Mesh).geometry;
+      if (meshGeom) {
+        if (!meshGeom.boundingSphere) {
+          meshGeom.computeBoundingSphere();
+        }
+        const geomRadius = meshGeom.boundingSphere?.radius ?? 0;
+        const maxScale = Math.max(
+          Math.abs(worldScale.x),
+          Math.abs(worldScale.y),
+          Math.abs(worldScale.z),
+          1
+        );
+        if (Number.isFinite(geomRadius) && geomRadius > 0) {
+          resolvedRadius = geomRadius * maxScale;
+        }
+      }
+      const meshMat = (hitObject as THREE.Mesh).material as { color?: THREE.Color } | undefined;
+      if (meshMat?.color && typeof meshMat.color.getHexString === 'function') {
+        resolvedColor = `#${meshMat.color.getHexString()}`;
+      }
+    }
+
+    if (!resolvedColor && typeof jsonObject.color === 'string' && jsonObject.color.trim()) {
+      resolvedColor = jsonObject.color.trim();
+    }
+
+    const rawRadius =
+      typeof jsonObject.radius === 'number' && Number.isFinite(jsonObject.radius) && jsonObject.radius > 0
+        ? jsonObject.radius
+        : 0.55;
+    const sphereScale =
+      typeof this.settings.sphereScale === 'number' && Number.isFinite(this.settings.sphereScale)
+        ? this.settings.sphereScale
+        : 1;
+    const radius = resolvedRadius ?? rawRadius * sphereScale;
+
+    let siteIndex: number | undefined;
+    const rawMeta = Array.isArray(jsonObject._meta)
+      ? jsonObject._meta[positionIndex] ?? jsonObject._meta[0]
+      : jsonObject._meta ?? jsonObject;
+    if (rawMeta && typeof rawMeta === 'object') {
+      const candidate = (rawMeta as Record<string, unknown>).atom_idx ??
+        (rawMeta as Record<string, unknown>).unit_cell_atom_idx;
+      const resolved = Array.isArray(candidate) ? candidate[positionIndex] : candidate;
+      if (typeof resolved === 'number' && Number.isInteger(resolved) && resolved >= 0) {
+        siteIndex = resolved;
+      }
+    }
+
+    let element: string | undefined;
+    if (typeof jsonObject.element === 'string' && jsonObject.element.trim()) {
+      element = jsonObject.element.trim();
+    } else if (typeof jsonObject.tooltip === 'string' && jsonObject.tooltip.trim()) {
+      const symbolMatch = jsonObject.tooltip.trim().match(/^([A-Z][a-z]?)/);
+      if (symbolMatch) {
+        element = symbolMatch[1];
+      }
+      if (siteIndex === undefined) {
+        const idxMatch = jsonObject.tooltip.match(/index[:\s]*(\d+)/i);
+        if (idxMatch) {
+          siteIndex = Number(idxMatch[1]);
+        }
+      }
+    }
+
+    let label: string;
+    if (element && siteIndex !== undefined) {
+      label = `${element} #${siteIndex + 1}`;
+    } else if (element) {
+      label = element;
+    } else if (typeof jsonObject.tooltip === 'string' && jsonObject.tooltip.trim()) {
+      label = jsonObject.tooltip.trim().slice(0, 24);
+    } else if (typeof jsonObject.name === 'string' && jsonObject.name.trim()) {
+      label = jsonObject.name.trim();
+    } else {
+      label = 'Atom';
+    }
+
+    return {
+      id,
+      position: [center.x, center.y, center.z],
+      radius,
+      color: resolvedColor,
+      element,
+      label,
+      siteIndex
+    };
+  }
+
+  private onClickImplementation(
+    p: SceneClickReference,
+    e: MouseEvent,
+    meta?: { isDragClick: boolean }
+  ) {
+    if (this.measurementController?.isEnabled()) {
+      if (meta?.isDragClick) {
+        return;
+      }
+      const atom = this.resolveMeasurementAtomFromClick(p);
+      const changed = atom
+        ? this.measurementController.pickAtom(atom)
+        : this.measurementController.clearDraft();
+      if (changed) {
+        this.renderScene();
+      }
+      return;
+    }
+
     let needRedraw = false;
     if (p && p.object) {
       const { object } = p;
@@ -659,7 +842,10 @@ export default class Scene {
       getCamera: () => this.camera,
       getViewportSize: () => this.cachedMountNodeSize,
       resolveParentObject: (object, instanceId) =>
-        this.objectRegistry.getParentObject(object, instanceId)
+        this.measurementController?.isEnabled()
+          ? (this.objectRegistry.getSphereParentObject(object, instanceId) ??
+            this.objectRegistry.getParentObject(object, instanceId))
+          : this.objectRegistry.getParentObject(object, instanceId)
     });
     this.configureScene();
     this.configurePostProcessing();
@@ -667,6 +853,7 @@ export default class Scene {
     (this.outlineScene as any).autoUpdate = false;
     this.selectionController = createSelectionController(this.outlineScene);
     this.highlightController = createHighlightController(this.scene);
+    this.measurementController = createMeasurementController(this.scene);
     const isPhonon = sceneJson?.app === 'phonon';
     this.animationHelper = isPhonon
       ? createPhononAnimationController(
@@ -881,6 +1068,7 @@ export default class Scene {
     this.objectRegistry.reset();
     this.objectBuilder.resetLabelCount();
     this.highlightController?.clear();
+    this.measurementController?.clear();
     this.threeUUIDTojsonObject = {};
     this.computeIdToThree = {};
     const outlinedObjectIds = this.selectionController.prepareForSceneReplacement();
@@ -894,6 +1082,7 @@ export default class Scene {
       if (
         object.name &&
         object.name !== HIGHLIGHTS_GROUP_NAME &&
+        object.name !== MEASUREMENTS_GROUP_NAME &&
         !this.objectNameIndex.has(object.name)
       ) {
         this.objectNameIndex.set(object.name, object);
@@ -927,6 +1116,51 @@ export default class Scene {
     }
     this.syncHighlights();
     this.renderScene();
+  }
+
+  public setMeasurement(
+    measurement?: SceneMeasurementProp,
+    onChange?: (snapshot: SceneMeasurementSnapshot) => void
+  ) {
+    if (this.destroyed || !this.scene || !this.measurementController) {
+      return;
+    }
+    const changed = this.measurementController.configure(measurement, onChange);
+    if (this.measurementController.shouldSuppressSelectionIndicator()) {
+      this.clearScreenSelectionIndicators();
+    }
+    if (changed) {
+      this.renderScene();
+    }
+  }
+
+  public clearMeasurements() {
+    if (this.destroyed || !this.measurementController) {
+      return;
+    }
+    if (this.measurementController.clearMeasurements()) {
+      this.renderScene();
+    }
+  }
+
+  public removeMeasurement(id: string) {
+    if (this.destroyed || !this.measurementController) {
+      return;
+    }
+    if (this.measurementController.removeMeasurement(id)) {
+      this.renderScene();
+    }
+  }
+
+  public getMeasurementSnapshot(): SceneMeasurementSnapshot {
+    return (
+      this.measurementController?.getSnapshot() ?? {
+        enabled: false,
+        mode: 'distance',
+        draftAtoms: [],
+        measurements: []
+      }
+    );
   }
 
   private restorePreviousSelection(outlinedObjectIds: SelectionPersistence[]) {
@@ -1026,6 +1260,10 @@ export default class Scene {
     //console.log('rootObject', rootObject, rootObject);
     this.scene.add(rootObject);
     this.rebuildObjectNameIndex();
+    this.measurementController?.setFocusContext({
+      rootObject: this.currentRootObject,
+      threeUUIDToJsonObject: this.threeUUIDTojsonObject
+    });
     this.setupCamera(rootObject);
     this.restorePreviousSelection(outlinedObject);
     if (this.currentHighlights !== undefined) {
@@ -1049,6 +1287,7 @@ export default class Scene {
       this.camera = createOrthographicCamera(length, this.settings.defaultZoom);
       applyOrthographicCameraFrame(this.camera, this.scene, length, this.settings);
     }
+    this.syncCameraAspect(this.getCachedMountBBox());
     if (this.controls) {
       this.controls.update();
     }
@@ -1129,7 +1368,8 @@ export default class Scene {
     if (
       this.outline &&
       this.outlineScene.children.length > 0 &&
-      !this.highlightController?.shouldSuppressSelectionIndicator()
+      !this.highlightController?.shouldSuppressSelectionIndicator() &&
+      !this.measurementController?.shouldSuppressSelectionIndicator()
     ) {
       this.outline.renderOutline(this.outlineScene, this.camera);
     }
@@ -1207,6 +1447,7 @@ export default class Scene {
       document.removeEventListener('visibilitychange', this.visibilityListener, false);
     }
     if (domElement && this.interactionController) {
+      domElement.removeEventListener('pointerdown', this.interactionController.pointerDownListener);
       domElement.removeEventListener('mousemove', this.interactionController.mouseMoveListener);
       domElement.removeEventListener('click', this.interactionController.clickListener);
     }
@@ -1243,6 +1484,7 @@ export default class Scene {
     this.inset?.onDestroy();
     this.selectionController.destroy();
     this.highlightController?.destroy();
+    this.measurementController?.destroy();
     this.interactionController?.dispose();
     this.interactionController = null;
     this.controlsController?.dispose();

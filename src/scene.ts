@@ -21,6 +21,19 @@ export type {
   SceneHighlightStyle
 } from './components/crystal-toolkit/scene/highlight-controller';
 export {
+  computeBondAngle,
+  computeDihedralAngle,
+  computeDistance,
+  type SceneMeasurementAtom,
+  type SceneMeasurementConfig,
+  type SceneMeasurementItem,
+  type SceneMeasurementKind,
+  type SceneMeasurementMode,
+  type SceneMeasurementProp,
+  type SceneMeasurementSnapshot,
+  type SceneMeasurementStyle
+} from './components/crystal-toolkit/scene/measurement-controller';
+export {
   requestSceneExport,
   resolveExportFilename,
   type SceneExportFileNames,

@@ -114,6 +114,28 @@ export function ChevronUpIcon(props: SceneIconProps) {
   );
 }
 
+export function RulerIcon(props: SceneIconProps) {
+  return (
+    <IconSvg {...props}>
+      <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+      <path d="m14.5 12.5 2-2" />
+      <path d="m11.5 9.5 2-2" />
+      <path d="m8.5 6.5 2-2" />
+      <path d="m17.5 15.5 2-2" />
+    </IconSvg>
+  );
+}
+
+export function MoreHorizontalIcon(props: SceneIconProps) {
+  return (
+    <IconSvg {...props}>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </IconSvg>
+  );
+}
+
 /**
  * Optional icon overrides for `CrystalToolkitScene` toolbar actions.
  * Any omitted slot falls back to the built-in zero-dependency SVG icon.
@@ -122,20 +144,24 @@ export interface CrystalToolkitSceneIcons {
   enterFullScreen: ReactNode;
   exitFullScreen: ReactNode;
   settings: ReactNode;
+  measurement: ReactNode;
   resetCamera: ReactNode;
   captureImage: ReactNode;
   exportingImage: ReactNode;
   exportFile: ReactNode;
+  moreActions: ReactNode;
 }
 
 export const DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS: CrystalToolkitSceneIcons = {
   enterFullScreen: <MaximizeIcon />,
   exitFullScreen: <MinimizeIcon />,
   settings: <SettingsIcon />,
+  measurement: <RulerIcon />,
   resetCamera: <ResetCameraIcon />,
   captureImage: <CameraIcon />,
   exportingImage: <LoaderCircleIcon />,
-  exportFile: <DownloadIcon />
+  exportFile: <DownloadIcon />,
+  moreActions: <MoreHorizontalIcon />
 };
 
 export function mergeSceneIcons(
@@ -148,9 +174,11 @@ export function mergeSceneIcons(
     enterFullScreen: overrides.enterFullScreen ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.enterFullScreen,
     exitFullScreen: overrides.exitFullScreen ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.exitFullScreen,
     settings: overrides.settings ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.settings,
+    measurement: overrides.measurement ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.measurement,
     resetCamera: overrides.resetCamera ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.resetCamera,
     captureImage: overrides.captureImage ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.captureImage,
     exportingImage: overrides.exportingImage ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.exportingImage,
-    exportFile: overrides.exportFile ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.exportFile
+    exportFile: overrides.exportFile ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.exportFile,
+    moreActions: overrides.moreActions ?? DEFAULT_CRYSTAL_TOOLKIT_SCENE_ICONS.moreActions
   };
 }

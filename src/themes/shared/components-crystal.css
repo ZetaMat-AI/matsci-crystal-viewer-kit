@@ -1,5 +1,9 @@
 :where(.mcv-theme, .mcv-root) .ms-scene {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-tooltiptext {
@@ -33,11 +37,14 @@
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] {
-  top: 1rem;
-  right: 1rem;
-  padding-top: 0;
-  padding-right: 0;
-  padding-bottom: 0;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0;
+  border: 1px solid var(--mcv-border-color, #e2e8f0);
+  border-radius: var(--mcv-border-radius, 6px);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(12px);
 }
 
 :where(.mcv-theme, .mcv-root) .ms-button-bar > * {
@@ -79,22 +86,22 @@
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-button {
-  width: 2.5rem;
-  min-width: 2.5rem;
-  height: 2.5rem;
-  min-height: 2.5rem;
+  width: 2.125rem;
+  min-width: 2.125rem;
+  height: 2.125rem;
+  min-height: 2.125rem;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--mcv-color-primary) 14%, white);
+  border: 0;
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 16px 36px -24px rgba(7, 49, 121, 0.36);
-  color: var(--mcv-color-primary);
-  backdrop-filter: blur(14px);
+  background: transparent;
+  box-shadow: none;
+  color: #334155;
   margin: 0;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > * {
-  width: 2.5rem;
+  width: 2.125rem;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] [data-slot='menu'],
@@ -114,40 +121,203 @@
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:first-child,
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:first-child .ms-button {
-  border-radius: 12px 12px 0 0;
-}
-
-:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:not(:first-child) .ms-button,
-:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > .ms-button:not(:first-child) {
-  margin-top: -1px;
-  border-top-color: color-mix(in srgb, var(--mcv-color-primary-contrast) 16%, transparent);
-}
-
-:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:not(:last-child) .ms-button,
-:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > .ms-button:not(:last-child) {
-  border-bottom-color: color-mix(in srgb, var(--mcv-color-primary-contrast) 16%, transparent);
+  border-radius: 5px 5px 0 0;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:last-child,
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:last-child .ms-button {
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 5px 5px;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:only-child,
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:only-child .ms-button {
+  border-radius: 5px;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > *:not(:first-child) .ms-button,
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] > .ms-button:not(:first-child) {
+  border-top: 1px solid #e5ebf1;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-button:hover {
-  border-color: color-mix(in srgb, var(--mcv-color-primary) 24%, white);
-  background: color-mix(in srgb, white 84%, var(--mcv-color-primary) 16%);
-  color: var(--mcv-color-primary);
-  transform: translateX(-1px);
+  border-color: #e5ebf1;
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-button svg {
-  width: 1rem;
-  height: 1rem;
-  stroke-width: 2.05;
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 1.85;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-toolbar-overflow {
+  position: relative;
+  width: 2.125rem;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-toolbar-overflow-trigger {
+  position: relative;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-trigger.ms-is-open {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-trigger.ms-has-active::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--mcv-color-primary, #1f3b5c);
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-toolbar-overflow-panel {
+  position: absolute;
+  right: calc(100% + 6px);
+  bottom: -1px;
+  z-index: 6;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: auto;
+  border: 1px solid var(--mcv-border-color, #e2e8f0);
+  border-radius: var(--mcv-border-radius, 6px);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(4px);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease,
+    visibility 150ms ease;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-toolbar-overflow-panel::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 100%;
+  width: 10px;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel.ms-is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-toolbar-overflow-panel > * {
+  width: 2.125rem;
+  flex: 0 0 2.125rem;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  .ms-button {
+  border: 0;
+  border-radius: 0;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:not(:first-child)
+  .ms-button,
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > .ms-button:not(:first-child) {
+  border-left: 1px solid #e5ebf1;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:first-child,
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:first-child
+  .ms-button {
+  border-radius: 5px 0 0 5px;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:last-child,
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:last-child
+  .ms-button {
+  border-radius: 0 5px 5px 0;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:only-child,
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  > *:only-child
+  .ms-button {
+  border-radius: 5px;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  .ms-button:hover {
+  border-color: #e5ebf1;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root)
+  .ms-scene
+  [data-slot='toolbar']
+  .ms-toolbar-overflow-panel
+  .ms-button.ms-is-active {
+  background: var(--mcv-color-primary, #1f3b5c);
+  color: #ffffff;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene-square {
   position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene-square:before {
@@ -156,7 +326,7 @@
   height: 0;
   width: 0;
   float: left;
-  padding-bottom: 100%;
+  padding-bottom: min(100%, 72vh);
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene-square::after {
@@ -166,15 +336,16 @@
 }
 
 /**
- * Prevent the structure layout from growing beyond the height of the modal.
- * Setting max-width with vh instead of simply setting max-height so we don't interfere
- * with the structure's styles that force it to render with 1:1 ratio.
+ * Fill the full available width & height of the host container so wide rectangular
+ * viewports never leave unused side gutters or clip wide crystal structures.
  */
 :where(.mcv-theme, .mcv-root) .ms-scene-square-wrapper {
   width: 100% !important;
-  max-width: calc(95vh - 3rem);
-  height: auto !important;
-  margin: auto;
+  max-width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene .ms-button-bar {
@@ -185,7 +356,7 @@
 
 :where(.mcv-theme, .mcv-root) .ms-scene-settings-panel {
   position: absolute;
-  right: 5.25rem;
+  right: 3.5rem;
   max-height: 100%;
   max-width: 450px;
   overflow: auto;
@@ -194,15 +365,15 @@
    * menu is open. Keep this owning panel interactive so an in-panel click
    * dismisses only the Select menu instead of looking like a panel click-away. */
   pointer-events: auto;
-  border: 1px solid var(--mcv-border-color);
-  border-radius: 16px;
-  padding: 1.25rem;
-  background-color: color-mix(in srgb, var(--mcv-color-surface) 92%, transparent);
+  border: 1px solid var(--mcv-border-color, #e2e8f0);
+  border-radius: var(--mcv-panel-radius, 8px);
+  padding: 1rem;
+  background-color: color-mix(in srgb, var(--mcv-color-surface) 96%, transparent);
   box-shadow: var(--mcv-shadow-floating);
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--mcv-border-color-hover) 65%, transparent) transparent;
   z-index: 4;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(14px);
 }
 
 :where(.mcv-theme, .mcv-root) .ms-scene-settings-panel::-webkit-scrollbar {
@@ -269,17 +440,22 @@
 }
 
 :where(.mcv-theme, .mcv-root) .mcv-story-viewer .ms-scene {
-  min-height: 620px;
+  min-height: 580px;
 }
 
 :where(.mcv-theme, .mcv-root) .mcv-story-viewer .ms-scene-square-wrapper {
-  max-width: min(100%, 760px);
+  width: 100% !important;
+  max-width: 100%;
 }
 
 :where(.mcv-theme, .mcv-root) .mcv-story-viewer .ms-scene-square {
   width: 100% !important;
-  height: min(68vw, 760px) !important;
-  max-height: 760px;
+  height: clamp(560px, 68vh, 720px) !important;
+  max-height: 720px;
+}
+
+:where(.mcv-theme, .mcv-root) .mcv-story-viewer .ms-scene-square::before {
+  display: none;
 }
 
 :where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active [data-slot='overlay-content'],
@@ -304,15 +480,28 @@
 :where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active [data-slot='scene-frame'],
 :where(.mcv-theme, .mcv-root) .ms-modal.ms-is-active [data-slot='scene-frame'] {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: stretch;
   flex: 1 1 auto;
 }
 
 :where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active .ms-scene-square-wrapper,
 :where(.mcv-theme, .mcv-root) .ms-modal.ms-is-active .ms-scene-square-wrapper {
   width: 100% !important;
-  max-width: min(calc(100vh - 9rem), calc(100vw - 10rem)) !important;
+  max-width: 100% !important;
+  height: 100% !important;
+}
+
+:where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active .ms-scene-square,
+:where(.mcv-theme, .mcv-root) .ms-modal.ms-is-active .ms-scene-square {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none;
+}
+
+:where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active .ms-scene-square::before,
+:where(.mcv-theme, .mcv-root) .ms-modal.ms-is-active .ms-scene-square::before {
+  display: none;
 }
 
 :where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active .ms-scene-settings-panel,
@@ -327,4 +516,244 @@
 :where(.mcv-theme, .mcv-root)[data-slot='overlay-root'].ms-modal.ms-is-active .ms-scene-bottom-panel,
 :where(.mcv-theme, .mcv-root) .ms-modal.ms-is-active .ms-scene-bottom-panel {
   z-index: 2;
+}
+
+/* Interactive bond length / angle / dihedral measurement controls & 3D labels */
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-button.ms-is-active {
+  background: var(--mcv-color-primary, #1f3b5c);
+  color: #ffffff;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene [data-slot='toolbar'] .ms-button.ms-is-active:hover {
+  background: color-mix(in srgb, var(--mcv-color-primary, #1f3b5c) 88%, black);
+  color: #ffffff;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-bar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 212px;
+  max-width: min(304px, calc(100% - 4.75rem));
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--mcv-border-color, #e2e8f0);
+  border-radius: var(--mcv-border-radius, 6px);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+  color: var(--mcv-color-text, #0f172a);
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-title {
+  font-weight: 600;
+  font-size: 12px;
+  color: #1e293b;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 5px;
+  background: #f1f5f9;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-mode-btn {
+  border: 0;
+  border-radius: 4px;
+  padding: 0.18rem 0.5rem;
+  background: transparent;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-mode-btn:hover {
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-mode-btn.ms-is-active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-clear {
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  color: #64748b;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-clear:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-toggle {
+  flex: 0 0 auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 0.12rem 0.42rem;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-toggle:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-toggle.ms-is-active {
+  border-color: var(--mcv-color-primary, #1f3b5c);
+  background: var(--mcv-color-primary, #1f3b5c);
+  color: #ffffff;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 144px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.3rem 0 0;
+  border-top: 1px solid #eef2f6;
+  list-style: none;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.22rem 0.4rem;
+  border: 1px solid #eef2f6;
+  border-radius: 4px;
+  background: #f8fafc;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-atoms {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--mcv-color-text-muted, #475569);
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-value {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mcv-color-text, #0f172a);
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-item[data-kind='distance'] .ms-scene-measurement-value {
+  color: #0284c7;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-item[data-kind='angle'] .ms-scene-measurement-value {
+  color: #7c3aed;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-item[data-kind='dihedral'] .ms-scene-measurement-value {
+  color: #d97706;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:where(.mcv-theme, .mcv-root) .ms-scene-measurement-remove:hover {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+:where(.mcv-theme, .mcv-root) .mcv-measurement-label {
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--mcv-measurement-accent, #0284c7) 45%, white);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+  color: var(--mcv-measurement-accent, #0284c7);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+:where(.mcv-theme, .mcv-root) .mcv-measurement-label--draft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: var(--mcv-measurement-accent, #0284c7);
+  border-color: #ffffff;
+  color: #ffffff;
+  font-size: 10px;
 }

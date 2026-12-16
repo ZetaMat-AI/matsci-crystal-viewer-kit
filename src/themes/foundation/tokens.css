@@ -3,16 +3,16 @@
   --mcv-color-surface: #ffffff;
   --mcv-color-text: #0f172a;
   --mcv-color-text-muted: #475569;
-  --mcv-color-primary: #073179;
-  --mcv-color-primary-soft: rgba(7, 49, 121, 0.12);
-  --mcv-border-radius: 8px;
-  --mcv-panel-radius: 14px;
-  --mcv-border-color: rgba(15, 23, 42, 0.12);
-  --mcv-border-color-hover: rgba(7, 49, 121, 0.26);
-  --mcv-hover-bg: rgba(7, 49, 121, 0.08);
-  --mcv-control-height: 2.5rem;
-  --mcv-shadow-surface: 0 1px 2px rgba(15, 23, 42, 0.08);
-  --mcv-shadow-floating: 0 18px 40px -20px rgba(15, 23, 42, 0.38);
+  --mcv-color-primary: #1f3b5c;
+  --mcv-color-primary-soft: rgba(31, 59, 92, 0.08);
+  --mcv-border-radius: 6px;
+  --mcv-panel-radius: 8px;
+  --mcv-border-color: #e2e8f0;
+  --mcv-border-color-hover: #cbd5e1;
+  --mcv-hover-bg: rgba(15, 23, 42, 0.05);
+  --mcv-control-height: 2.125rem;
+  --mcv-shadow-surface: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --mcv-shadow-floating: 0 8px 24px -12px rgba(15, 23, 42, 0.16);
   --mcv-z-floating: 1000;
   --mcv-z-overlay: 1100;
 }

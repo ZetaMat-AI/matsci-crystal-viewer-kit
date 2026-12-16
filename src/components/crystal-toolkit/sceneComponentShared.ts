@@ -20,6 +20,10 @@ import {
 import { ExportType } from './scene/constants';
 import { SceneJsonObject } from './scene/scene-types';
 import type { SceneHighlightsProp } from './scene/highlight-controller';
+import type {
+  SceneMeasurementProp,
+  SceneMeasurementSnapshot
+} from './scene/measurement-controller';
 import Scene from './scene/Scene';
 import { ScenePosition } from './scene/inset-helper';
 import { subscribe, type Subscription } from './scene/download-event';
@@ -65,6 +69,10 @@ type SceneLifecycleConfig = {
   removeListeners?: boolean;
   animateOnMount?: boolean;
 };
+export type SceneMeasurementAction =
+  | { type: 'clear'; timestamp?: number }
+  | { type: 'remove'; id: string; timestamp?: number };
+
 type UseSceneSharedEffectsConfig = {
   scene: RefObject<Scene | null>;
   mountNodeDebugRef: RefObject<Element | null>;
@@ -73,6 +81,9 @@ type UseSceneSharedEffectsConfig = {
   settings?: Record<string, any>;
   toggleVisibility?: any;
   highlights?: SceneHighlightsProp;
+  measurement?: SceneMeasurementProp;
+  measurementAction?: SceneMeasurementAction;
+  onMeasurementChange?: (snapshot: SceneMeasurementSnapshot) => void;
   inletSize?: number;
   inletPadding?: number;
   axisView?: string;
@@ -366,6 +377,9 @@ export const useSceneSharedEffects = ({
   settings,
   toggleVisibility,
   highlights,
+  measurement,
+  measurementAction,
+  onMeasurementChange,
   inletSize,
   inletPadding,
   axisView,
@@ -437,6 +451,24 @@ export const useSceneSharedEffects = ({
     }
     scene.current.setHighlights?.(highlights);
   }, [highlights, scene]);
+
+  useEffect(() => {
+    if (!scene.current) {
+      return;
+    }
+    scene.current.setMeasurement?.(measurement, onMeasurementChange);
+  }, [measurement, onMeasurementChange, scene]);
+
+  useEffect(() => {
+    if (!scene.current || !measurementAction) {
+      return;
+    }
+    if (measurementAction.type === 'clear') {
+      scene.current.clearMeasurements?.();
+    } else if (measurementAction.type === 'remove') {
+      scene.current.removeMeasurement?.(measurementAction.id);
+    }
+  }, [measurementAction, scene]);
 
   useEffect(() => {
     if (!scene.current) {

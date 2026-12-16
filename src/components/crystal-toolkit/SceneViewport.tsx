@@ -1,4 +1,4 @@
-import React, { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import React, { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useResizeObserver } from 'use-resize-observer';
 import Scene from './scene/Scene';
@@ -12,6 +12,11 @@ import {
 } from './scene/constants';
 import type { CameraState } from './CameraContextProvider/camera-reducer';
 import type { SceneHighlightsProp } from './scene/highlight-controller';
+import type {
+  SceneMeasurementMode,
+  SceneMeasurementProp,
+  SceneMeasurementSnapshot
+} from './scene/measurement-controller';
 import { Enlargeable } from '../data-display/Enlargeable';
 import { ModalCloseButton } from '../data-display/Modal/ModalCloseButton/ModalCloseButton';
 import { RangeSlider } from '../data-entry/RangeSlider';
@@ -27,13 +32,14 @@ import { mergeTexts } from '../../utils/text';
 import type { SceneExportFileNames, SceneExportStatusEvent } from './sceneExport';
 import {
   createSceneLifecycle,
+  type SceneMeasurementAction,
   useDismissiblePanel,
   useSceneCameraSync,
   useScenePanels,
   useSceneSharedEffects
 } from './sceneComponentShared';
 import { getSceneSize, hasRenderableSceneData } from './sceneComponentUtils';
-import { SceneToolbar } from './SceneToolbar';
+import { SceneToolbar, type SceneToolbarAction } from './SceneToolbar';
 
 export interface SceneViewportCommonProps {
   id?: string;
@@ -46,6 +52,19 @@ export interface SceneViewportCommonProps {
   settings?: any;
   toggleVisibility?: any;
   highlights?: SceneHighlightsProp;
+  /** Controlled interactive bond-length / bond-angle / dihedral measurement configuration. */
+  measurement?: SceneMeasurementProp;
+  /** Imperative action payload (`clear` or `remove`) for controlled measurement UIs. */
+  measurementAction?: SceneMeasurementAction;
+  /** Callback fired whenever draft atom picks or recorded measurements change. */
+  onMeasurementChange?: (snapshot: SceneMeasurementSnapshot) => void;
+  /** Show the built-in ruler button in the toolbar to toggle measurement mode. @default false */
+  showMeasurementButton?: boolean;
+  /**
+   * Show the built-in floating measurement HUD bar while measurement mode is active.
+   * Defaults to `true` when `showMeasurementButton` is enabled and `false` otherwise.
+   */
+  showMeasurementPanel?: boolean;
   imageRequest?: any;
   imageType?: ExportType;
   imageData?: string;
@@ -67,6 +86,13 @@ export interface SceneViewportCommonProps {
   showImageButton?: boolean;
   showExportButton?: boolean;
   showPositionButton?: boolean;
+  /** Custom display order for visible toolbar actions. */
+  toolbarOrder?: readonly SceneToolbarAction[];
+  /**
+   * Maximum number of action buttons shown directly in the vertical toolbar.
+   * Extra actions collapse into a `...` button that reveals a side flyout on hover.
+   */
+  toolbarMaxVisible?: number;
   texts?: Partial<CrystalToolkitSceneTexts>;
   icons?: Partial<CrystalToolkitSceneIcons>;
   exportFilePrefix?: string;
@@ -95,6 +121,11 @@ export const SceneViewport: React.FC<
   settings,
   toggleVisibility,
   highlights,
+  measurement: measurementProp,
+  measurementAction,
+  onMeasurementChange,
+  showMeasurementButton = false,
+  showMeasurementPanel,
   imageRequest = {},
   fileOptions,
   onObjectClicked,
@@ -109,6 +140,8 @@ export const SceneViewport: React.FC<
   showImageButton = true,
   showExportButton = true,
   showPositionButton = true,
+  toolbarOrder,
+  toolbarMaxVisible,
   texts: textsProp,
   icons: iconsProp,
   exportFilePrefix,
@@ -127,6 +160,8 @@ export const SceneViewport: React.FC<
 
   const onObjectClickedRef = useRef(onObjectClicked);
   onObjectClickedRef.current = onObjectClicked;
+  const onMeasurementChangeRef = useRef(onMeasurementChange);
+  onMeasurementChangeRef.current = onMeasurementChange;
   const onExportStatusChangeRef = useRef(onExportStatusChange);
   onExportStatusChangeRef.current = onExportStatusChange;
   const emitExportStatus = (event: SceneExportStatusEvent) =>
@@ -155,6 +190,62 @@ export const SceneViewport: React.FC<
 
   const [expanded, setExpanded] = useState(false);
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
+  const [internalMeasurementEnabled, setInternalMeasurementEnabled] = useState(false);
+  const [internalMeasurementMode, setInternalMeasurementMode] =
+    useState<SceneMeasurementMode>('distance');
+  const [internalMeasurementKeepMultiple, setInternalMeasurementKeepMultiple] = useState(false);
+  const [measurementSnapshot, setMeasurementSnapshot] = useState<SceneMeasurementSnapshot>({
+    enabled: false,
+    mode: 'distance',
+    draftAtoms: [],
+    measurements: []
+  });
+
+  const isMeasurementControlled = measurementProp !== undefined;
+  const resolvedMeasurement = useMemo<SceneMeasurementProp | undefined>(() => {
+    if (isMeasurementControlled) {
+      return measurementProp;
+    }
+    if (!showMeasurementButton) {
+      return undefined;
+    }
+    return {
+      enabled: internalMeasurementEnabled,
+      mode: internalMeasurementMode,
+      keepMultiple: internalMeasurementKeepMultiple
+    };
+  }, [
+    internalMeasurementEnabled,
+    internalMeasurementKeepMultiple,
+    internalMeasurementMode,
+    isMeasurementControlled,
+    measurementProp,
+    showMeasurementButton
+  ]);
+
+  const isMeasurementActive =
+    resolvedMeasurement === true ||
+    (typeof resolvedMeasurement === 'object' &&
+      resolvedMeasurement !== null &&
+      resolvedMeasurement.enabled !== false);
+  const resolvedMeasurementMode: SceneMeasurementMode =
+    typeof resolvedMeasurement === 'object' && resolvedMeasurement !== null && resolvedMeasurement.mode
+      ? resolvedMeasurement.mode
+      : internalMeasurementMode;
+  const shouldRenderMeasurementPanel =
+    (showMeasurementPanel ?? showMeasurementButton) && isMeasurementActive;
+
+  const handleMeasurementSnapshot = useCallback((snapshot: SceneMeasurementSnapshot) => {
+    setMeasurementSnapshot(snapshot);
+    onMeasurementChangeRef.current?.(snapshot);
+  }, []);
+
+  const handleToggleMeasurement = useCallback(() => {
+    if (isMeasurementControlled) {
+      return;
+    }
+    setInternalMeasurementEnabled((prev) => !prev);
+  }, [isMeasurementControlled]);
   const { settingsPanel, bottomPanel: childBottomPanel, hasSettingsPanel } =
     useScenePanels(children);
   const bottomPanel = bottomPanelProp ?? childBottomPanel;
@@ -215,6 +306,9 @@ export const SceneViewport: React.FC<
     settings,
     toggleVisibility,
     highlights,
+    measurement: resolvedMeasurement,
+    measurementAction,
+    onMeasurementChange: handleMeasurementSnapshot,
     inletSize,
     inletPadding,
     axisView,
@@ -282,7 +376,102 @@ export const SceneViewport: React.FC<
             showImageButton={showImageButton}
             showExportButton={showExportButton}
             showPositionButton={showPositionButton}
+            showMeasurementButton={showMeasurementButton && !isMeasurementControlled}
+            measurementActive={isMeasurementActive}
+            onToggleMeasurement={handleToggleMeasurement}
+            toolbarOrder={toolbarOrder}
+            toolbarMaxVisible={toolbarMaxVisible}
           />
+        )}
+        {shouldRenderMeasurementPanel && (
+          <div className="ms-scene-measurement-bar" data-slot="measurement-panel">
+            <div className="ms-scene-measurement-header">
+              {!isMeasurementControlled ? (
+                <div className="ms-scene-measurement-modes" role="group">
+                  {(
+                    [
+                      ['distance', texts.measureDistance],
+                      ['angle', texts.measureAngle],
+                      ['dihedral', texts.measureDihedral]
+                    ] as const
+                  ).map(([modeKey, modeLabel]) => (
+                    <button
+                      key={modeKey}
+                      type="button"
+                      className={clsx('ms-scene-measurement-mode-btn', {
+                        'ms-is-active': resolvedMeasurementMode === modeKey
+                      })}
+                      onClick={() => setInternalMeasurementMode(modeKey)}
+                    >
+                      {modeLabel}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <span className="ms-scene-measurement-title">
+                  {resolvedMeasurementMode === 'distance'
+                    ? texts.measureDistance
+                    : resolvedMeasurementMode === 'angle'
+                      ? texts.measureAngle
+                      : texts.measureDihedral}
+                </span>
+              )}
+              {(measurementSnapshot.measurements.length > 0 ||
+                measurementSnapshot.draftAtoms.length > 0) && (
+                <button
+                  type="button"
+                  className="ms-scene-measurement-clear"
+                  onClick={() => scene.current?.clearMeasurements()}
+                >
+                  {texts.measureClear}
+                </button>
+              )}
+            </div>
+            <div className="ms-scene-measurement-meta">
+              <div className="ms-scene-measurement-hint">
+                {measurementSnapshot.draftAtoms.length > 0
+                  ? measurementSnapshot.draftAtoms.map((atom) => atom.label).join(' → ')
+                  : resolvedMeasurementMode === 'distance'
+                    ? texts.measureHintDistance
+                    : resolvedMeasurementMode === 'angle'
+                      ? texts.measureHintAngle
+                      : texts.measureHintDihedral}
+              </div>
+              {!isMeasurementControlled && (
+                <button
+                  type="button"
+                  data-measurement-control="keep-multiple"
+                  className={clsx('ms-scene-measurement-toggle', {
+                    'ms-is-active': internalMeasurementKeepMultiple
+                  })}
+                  aria-pressed={internalMeasurementKeepMultiple}
+                  onClick={() => setInternalMeasurementKeepMultiple((prev) => !prev)}
+                >
+                  {texts.measureKeepMultiple}
+                </button>
+              )}
+            </div>
+            {measurementSnapshot.measurements.length > 0 && (
+              <ul className="ms-scene-measurement-list">
+                {measurementSnapshot.measurements.map((item) => (
+                  <li key={item.id} className="ms-scene-measurement-item" data-kind={item.kind}>
+                    <span className="ms-scene-measurement-atoms">
+                      {item.atoms.map((atom) => atom.label).join(' – ')}
+                    </span>
+                    <strong className="ms-scene-measurement-value">{item.formattedValue}</strong>
+                    <button
+                      type="button"
+                      className="ms-scene-measurement-remove"
+                      aria-label={texts.measureClear}
+                      onClick={() => scene.current?.removeMeasurement(item.id)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
         {hasSettingsPanel && (
           <div
