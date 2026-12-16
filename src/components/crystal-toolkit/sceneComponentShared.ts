@@ -95,6 +95,7 @@ type UseSceneSharedEffectsConfig = {
   onExportStatusChange?: (event: SceneExportStatusEvent) => void;
   setProps: SetProps;
   animation?: string;
+  cameraResetTrigger?: number | string;
   bypassRenderingOnData: boolean;
   forceRerenderKeys?: readonly unknown[];
 };
@@ -348,16 +349,19 @@ export const useSceneCameraSync = ({
   }, [cameraDispatch, customCameraState, scene]);
 
   const resetCamera = useCallback(() => {
-    if (!scene.current || !hasCompleteCameraState(originalCameraStateRef.current)) {
+    if (!scene.current) {
       return;
     }
-
-    const originalCameraState = originalCameraStateRef.current;
-    scene.current.updateCamera(
-      originalCameraState.position,
-      originalCameraState.quaternion,
-      originalCameraState.zoom
-    );
+    if (hasCompleteCameraState(originalCameraStateRef.current)) {
+      const originalCameraState = originalCameraStateRef.current;
+      scene.current.updateCamera(
+        originalCameraState.position,
+        originalCameraState.quaternion,
+        originalCameraState.zoom
+      );
+      return;
+    }
+    scene.current.resetCamera?.();
   }, [scene]);
 
   return {
@@ -391,11 +395,17 @@ export const useSceneSharedEffects = ({
   onExportStatusChange,
   setProps,
   animation,
+  cameraResetTrigger,
   bypassRenderingOnData,
   forceRerenderKeys = []
 }: UseSceneSharedEffectsConfig) => {
   const settingsSignature = useMemo(() => JSON.stringify(settings ?? null), [settings]);
-  const hasAppliedInitialSettingsRef = useRef(false);
+  const hasInitializedSceneRef = useRef(false);
+  const prevDataRef = useRef<any>(undefined);
+  const prevSettingsSignatureRef = useRef<string | null>(null);
+  const hasAppliedCameraResetRef = useRef(false);
+  const toggleVisibilityRef = useRef(toggleVisibility);
+  toggleVisibilityRef.current = toggleVisibility;
 
   useEffect(() => {
     if (!scene.current || !mountNodeDebugRef.current) {
@@ -408,35 +418,66 @@ export const useSceneSharedEffects = ({
     if (!scene.current) {
       return;
     }
-    if (!hasRenderableSceneData(data)) {
-      console.warn('no data passed ( or missing name /content ), scene will not be updated', data);
-      return;
-    }
 
-    scene.current.addToScene(data, bypassRenderingOnData);
-    if (bypassRenderingOnData) {
-      scene.current.resizeRendererToDisplaySize();
-      scene.current.renderScene();
-    }
-  }, [bypassRenderingOnData, data, scene, ...forceRerenderKeys]);
+    const applySceneData = () => {
+      if (!scene.current) {
+        return;
+      }
+      if (!hasRenderableSceneData(data)) {
+        console.warn('no data passed ( or missing name /content ), scene will not be updated', data);
+        return;
+      }
 
-  useEffect(() => {
-    if (!scene.current) {
-      return;
-    }
-    if (!hasAppliedInitialSettingsRef.current) {
-      hasAppliedInitialSettingsRef.current = true;
-      return;
-    }
-    const needsRebuild = scene.current.updateSettings?.(settings);
-    if (needsRebuild && hasRenderableSceneData(data)) {
       scene.current.addToScene(data, bypassRenderingOnData);
+      if (toggleVisibilityRef.current !== undefined) {
+        scene.current.toggleVisibility(toggleVisibilityRef.current as any);
+      }
       if (bypassRenderingOnData) {
         scene.current.resizeRendererToDisplaySize();
         scene.current.renderScene();
       }
+    };
+
+    if (!hasInitializedSceneRef.current) {
+      hasInitializedSceneRef.current = true;
+      prevDataRef.current = data;
+      prevSettingsSignatureRef.current = settingsSignature;
+      applySceneData();
+      return;
     }
-  }, [bypassRenderingOnData, data, scene, settingsSignature]);
+
+    const dataChanged = prevDataRef.current !== data;
+    const settingsChanged = prevSettingsSignatureRef.current !== settingsSignature;
+    prevDataRef.current = data;
+    prevSettingsSignatureRef.current = settingsSignature;
+
+    if (settingsChanged && dataChanged) {
+      scene.current.updateSettings?.(settings, { deferRender: true });
+      applySceneData();
+      return;
+    }
+
+    if (settingsChanged) {
+      const needsRebuild = scene.current.updateSettings?.(settings);
+      if (needsRebuild && hasRenderableSceneData(data)) {
+        applySceneData();
+      }
+      return;
+    }
+
+    applySceneData();
+  }, [bypassRenderingOnData, data, scene, settingsSignature, ...forceRerenderKeys]);
+
+  useEffect(() => {
+    if (!hasAppliedCameraResetRef.current) {
+      hasAppliedCameraResetRef.current = true;
+      return;
+    }
+    if (cameraResetTrigger === undefined || !scene.current) {
+      return;
+    }
+    scene.current.resetCamera?.();
+  }, [cameraResetTrigger, scene]);
 
   useEffect(() => {
     if (!scene.current) {

@@ -81,6 +81,8 @@ export interface SceneViewportCommonProps {
   animation?: string;
   currentCameraState?: CameraState;
   customCameraState?: CameraState;
+  /** Increment or change this value to re-frame the camera to the current structure without recreating the WebGL context. */
+  cameraResetTrigger?: number | string;
   showControls?: boolean;
   showExpandButton?: boolean;
   showImageButton?: boolean;
@@ -135,6 +137,7 @@ export const SceneViewport: React.FC<
   axisView,
   animation,
   customCameraState,
+  cameraResetTrigger,
   showControls = true,
   showExpandButton = true,
   showImageButton = true,
@@ -320,6 +323,7 @@ export const SceneViewport: React.FC<
     onExportStatusChange: emitExportStatus,
     setProps,
     animation,
+    cameraResetTrigger,
     bypassRenderingOnData: runtime.bypassRenderingOnData
   });
 

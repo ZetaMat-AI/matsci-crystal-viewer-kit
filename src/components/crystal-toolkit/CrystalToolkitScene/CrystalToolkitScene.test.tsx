@@ -20,6 +20,7 @@ const sceneApi = vi.hoisted(() => ({
   clearMeasurements: vi.fn(),
   removeMeasurement: vi.fn(),
   updateSettings: vi.fn(() => false),
+  resetCamera: vi.fn(),
   updateInsetSettings: vi.fn(),
   updateCamera: vi.fn(),
   updateAnimationStyle: vi.fn(),
@@ -354,6 +355,55 @@ describe('CrystalToolkitScene', () => {
       background: '#0f172a',
     });
     expect(sceneApi.addToScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-applies toggleVisibility after a settings rebuild and supports declarative cameraResetTrigger without remounting', async () => {
+    sceneApi.updateSettings.mockReturnValueOnce(true);
+    const { rerender } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG, sphereScale: 1 }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{ bonds: 0 }}
+        cameraResetTrigger={0}
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalledTimes(1));
+    expect(sceneApi.addToScene).toHaveBeenCalledTimes(1);
+    expect(sceneApi.resetCamera).not.toHaveBeenCalled();
+
+    const visibilityCallsBefore = sceneApi.toggleVisibility.mock.calls.length;
+    rerender(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG, sphereScale: 1.4 }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{ bonds: 0 }}
+        cameraResetTrigger={0}
+      />
+    );
+
+    expect(Scene).toHaveBeenCalledTimes(1);
+    expect(sceneApi.addToScene).toHaveBeenCalledTimes(2);
+    expect(sceneApi.toggleVisibility.mock.calls.length).toBeGreaterThan(visibilityCallsBefore);
+    expect(sceneApi.toggleVisibility).toHaveBeenLastCalledWith({ bonds: 0 });
+
+    rerender(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG, sphereScale: 1.4 }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{ bonds: 0 }}
+        cameraResetTrigger={1}
+      />
+    );
+
+    expect(Scene).toHaveBeenCalledTimes(1);
+    expect(sceneApi.resetCamera).toHaveBeenCalledTimes(1);
   });
 
   it('supports custom toolbarOrder and collapses extra actions into the hover overflow flyout', async () => {

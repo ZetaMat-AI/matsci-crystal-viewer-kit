@@ -891,11 +891,15 @@ export default class Scene {
     this.isMultiSelectionEnabled = this.settings.isMultiSelectionEnabled;
   }
 
-  public updateSettings(nextSettings?: Partial<SceneSettings>): boolean {
+  public updateSettings(
+    nextSettings?: Partial<SceneSettings>,
+    options?: { deferRender?: boolean }
+  ): boolean {
     if (this.destroyed || !this.scene) {
       return false;
     }
 
+    const deferRender = Boolean(options?.deferRender);
     const prev = this.settings;
     const merged: SceneSettings = { ...defaults, ...nextSettings };
     this.settings = merged;
@@ -956,6 +960,7 @@ export default class Scene {
     }
 
     if (
+      !deferRender &&
       (prev.defaultZoom !== merged.defaultZoom || prev.zoomToFit2D !== merged.zoomToFit2D) &&
       this.currentRootObject &&
       !needsRebuild
@@ -964,16 +969,29 @@ export default class Scene {
       needsRender = true;
     }
 
-    if (prev.sphereScale !== merged.sphereScale && this.highlightController?.isEnabled() && !needsRebuild) {
+    if (
+      !deferRender &&
+      prev.sphereScale !== merged.sphereScale &&
+      this.highlightController?.isEnabled() &&
+      !needsRebuild
+    ) {
       this.syncHighlights();
       needsRender = true;
     }
 
-    if (needsRender && !needsRebuild) {
+    if (!deferRender && needsRender && !needsRebuild) {
       this.renderScene();
     }
 
     return needsRebuild;
+  }
+
+  public resetCamera() {
+    if (this.destroyed || !this.scene || !this.currentRootObject) {
+      return;
+    }
+    this.setupCamera(this.currentRootObject);
+    this.renderScene();
   }
 
   updateInsetSettings(inletSize: number, inletPadding: number, axisView: ScenePosition) {
@@ -1070,6 +1088,7 @@ export default class Scene {
   }
 
   private resetSceneStateForReplacement(sceneName: string) {
+    this.tooltipHelper.hideTooltipIfNeeded();
     this.animationHelper.reset();
     this.objectRegistry.reset();
     this.objectBuilder.resetLabelCount();

@@ -2,6 +2,15 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.5.2 - 2026-12-16
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- feat(scene): add `Scene.resetCamera()` and declarative `cameraResetTrigger` prop on `CrystalToolkitScene` so hosts can re-frame the camera without remounting the component or recreating the WebGL context
+- fix(scene): coordinate simultaneous `data` + `settings` updates in a single `addToScene` pass (with `updateSettings(..., { deferRender: true })`), and automatically re-apply `toggleVisibility` after any settings-triggered scene rebuild
+- fix(memory): clear active `tooltipHelper` hover target during `resetSceneStateForReplacement()` so replaced scene `Object3D` references are never retained until the next pointer event
+
+
 ## 0.5.1 - 2026-12-16
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`
