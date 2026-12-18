@@ -13,6 +13,13 @@ export function markSharedThreeResource<T extends DisposableThreeResource>(resou
   return resource;
 }
 
+export function unmarkSharedThreeResource<T extends DisposableThreeResource>(resource: T): T {
+  if (resource.userData && SHARED_THREE_RESOURCE_KEY in resource.userData) {
+    delete resource.userData[SHARED_THREE_RESOURCE_KEY];
+  }
+  return resource;
+}
+
 export function isSharedThreeResource(resource?: DisposableThreeResource | null) {
   return Boolean(resource?.userData?.[SHARED_THREE_RESOURCE_KEY]);
 }

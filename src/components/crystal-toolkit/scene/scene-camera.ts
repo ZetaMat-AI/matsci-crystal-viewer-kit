@@ -63,6 +63,7 @@ export function applyOrthographicCameraFrame(
   camera.position[offsetA] = length * 0.18;
   camera.position[offsetB] = length * 0.12;
 
+  camera.up.set(0, 1, 0);
   camera.lookAt(scene.position);
   camera.zoom = 4;
   camera.updateProjectionMatrix();

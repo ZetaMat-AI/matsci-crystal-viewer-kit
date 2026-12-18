@@ -1,7 +1,7 @@
 import React, { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useResizeObserver } from 'use-resize-observer';
-import Scene from './scene/Scene';
+import Scene, { type SceneContextMenuEvent } from './scene/Scene';
 import {
   AnimationStyle,
   DEBUG_STYLE,
@@ -74,6 +74,11 @@ export interface SceneViewportCommonProps {
   fileType?: string;
   fileTimestamp?: any;
   onObjectClicked?: (value: any) => any;
+  /**
+   * Fired on a non-drag right-click on the 3D canvas (distinguished from right-drag panning).
+   * `event.object` is the hit clickable Scene JSON object, or `null` when right-clicking empty space.
+   */
+  onObjectContextMenu?: (event: SceneContextMenuEvent) => void;
   inletSize?: number;
   inletPadding?: number;
   sceneSize?: number | string;
@@ -83,6 +88,20 @@ export interface SceneViewportCommonProps {
   customCameraState?: CameraState;
   /** Increment or change this value to re-frame the camera to the current structure without recreating the WebGL context. */
   cameraResetTrigger?: number | string;
+  /**
+   * Reconcile incoming `data` updates in-place against the live Three.js scene graph
+   * (updating atom positions, instanced bond matrices, and line buffers without rebuilding
+   * unchanged meshes or forcing layout reflows), with automatic fallback to a full rebuild.
+   * @default false
+   */
+  incrementalUpdate?: boolean;
+  /**
+   * Preserve the current camera position, orientation, and zoom when `data` updates
+   * instead of re-framing via `setupCamera`. Initial mount and `cameraResetTrigger` still
+   * frame the structure normally.
+   * @default false
+   */
+  preserveCamera?: boolean;
   showControls?: boolean;
   showExpandButton?: boolean;
   showImageButton?: boolean;
@@ -131,6 +150,7 @@ export const SceneViewport: React.FC<
   imageRequest = {},
   fileOptions,
   onObjectClicked,
+  onObjectContextMenu,
   inletSize,
   inletPadding,
   sceneSize,
@@ -138,6 +158,8 @@ export const SceneViewport: React.FC<
   animation,
   customCameraState,
   cameraResetTrigger,
+  incrementalUpdate = false,
+  preserveCamera = false,
   showControls = true,
   showExpandButton = true,
   showImageButton = true,
@@ -163,6 +185,9 @@ export const SceneViewport: React.FC<
 
   const onObjectClickedRef = useRef(onObjectClicked);
   onObjectClickedRef.current = onObjectClicked;
+  const onObjectContextMenuRef = useRef(onObjectContextMenu);
+  onObjectContextMenuRef.current = onObjectContextMenu;
+  const hasContextMenuHandler = Boolean(onObjectContextMenu);
   const onMeasurementChangeRef = useRef(onMeasurementChange);
   onMeasurementChangeRef.current = onMeasurementChange;
   const onExportStatusChangeRef = useRef(onExportStatusChange);
@@ -285,6 +310,9 @@ export const SceneViewport: React.FC<
       exportFileNames,
       mountNodeDebug: mountNodeDebugRef.current ?? undefined,
       onObjectClicked: (objects) => onObjectClickedRef.current?.(objects),
+      onObjectContextMenu: hasContextMenuHandler
+        ? (event) => onObjectContextMenuRef.current?.(event)
+        : undefined,
       onCameraChange: queueCameraUpdate,
       onCameraChangeEnd: flushQueuedCameraUpdate,
       setProps,
@@ -300,6 +328,12 @@ export const SceneViewport: React.FC<
       scene.current = null;
     };
   }, [lifecycleKey]);
+
+  useEffect(() => {
+    scene.current?.setContextMenuCallback?.(
+      hasContextMenuHandler ? (event) => onObjectContextMenuRef.current?.(event) : undefined
+    );
+  }, [hasContextMenuHandler, lifecycleKey]);
 
   useSceneSharedEffects({
     scene,
@@ -324,6 +358,8 @@ export const SceneViewport: React.FC<
     setProps,
     animation,
     cameraResetTrigger,
+    incrementalUpdate,
+    preserveCamera,
     bypassRenderingOnData: runtime.bypassRenderingOnData
   });
 

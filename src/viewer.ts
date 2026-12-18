@@ -20,6 +20,11 @@ export type {
   SceneHighlightsProp,
   SceneHighlightStyle
 } from './components/crystal-toolkit/scene/highlight-controller';
+export type {
+  SceneContextMenuEvent,
+  SceneUpdateOptions,
+  SceneUpdateResult
+} from './components/crystal-toolkit/scene/Scene';
 export type { SceneMeasurementAction } from './components/crystal-toolkit/sceneComponentShared';
 export {
   computeBondAngle,

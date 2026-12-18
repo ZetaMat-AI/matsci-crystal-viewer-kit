@@ -1,4 +1,10 @@
-export { default, default as Scene } from './components/crystal-toolkit/scene/Scene';
+export {
+  default,
+  default as Scene,
+  type SceneContextMenuEvent,
+  type SceneUpdateOptions,
+  type SceneUpdateResult
+} from './components/crystal-toolkit/scene/Scene';
 export {
   AnimationStyle,
   CameraAxis,

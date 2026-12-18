@@ -10,6 +10,8 @@ export type RegisteredSceneObject<T> = {
 export interface SceneObjectRegistry<T> {
   reset(): void;
   registerObject(hostObject: Object3D, jsonObject: T): void;
+  updateObject(hostObject: Object3D, prevJsonObject: T, nextJsonObject: T): void;
+  unregisterObject(hostObject: Object3D): void;
   getClickableObjects(): Object3D[];
   getSphereObjects(): Object3D[];
   getTooltipObjects(): Object3D[];
@@ -24,6 +26,19 @@ export interface SceneObjectRegistry<T> {
    * scene JSON did not mark `clickable: true` (used by interactive measurement mode).
    */
   getSphereParentObject(object: Object3D, instanceId?: number): RegisteredSceneObject<T> | null;
+}
+
+function removeFromList(list: Object3D[], target: Object3D) {
+  const index = list.indexOf(target);
+  if (index !== -1) {
+    list.splice(index, 1);
+  }
+}
+
+function addIfMissing(list: Object3D[], target: Object3D) {
+  if (!list.includes(target)) {
+    list.push(target);
+  }
 }
 
 export function createSceneObjectRegistry<T>(): SceneObjectRegistry<T> {
@@ -81,6 +96,83 @@ export function createSceneObjectRegistry<T>(): SceneObjectRegistry<T> {
       // tooltip behavior still retain their own semantic filters.
       if (typedJson.clickable || typedJson.tooltip) {
         interactiveObjects.push(hostObject);
+      }
+    },
+    updateObject(hostObject, prevJsonObject, nextJsonObject) {
+      const prevTyped = prevJsonObject as Record<string, any>;
+      const nextTyped = nextJsonObject as Record<string, any>;
+
+      const prevClickable = Boolean(prevTyped.clickable);
+      const nextClickable = Boolean(nextTyped.clickable);
+      const prevTooltip = Boolean(prevTyped.tooltip);
+      const nextTooltip = Boolean(nextTyped.tooltip);
+
+      if (
+        prevTyped.type === nextTyped.type &&
+        prevClickable === nextClickable &&
+        prevTooltip === nextTooltip
+      ) {
+        if (nextTyped.type === 'spheres') {
+          sphereObjectDictionary[hostObject.id] = nextJsonObject;
+        }
+        if (nextClickable || nextTooltip) {
+          objectDictionary[hostObject.id] = nextJsonObject;
+        }
+        return;
+      }
+
+      if (nextTyped.type === 'spheres') {
+        if (prevTyped.type !== 'spheres') {
+          addIfMissing(sphereObjects, hostObject);
+        }
+        sphereObjectDictionary[hostObject.id] = nextJsonObject;
+      } else if (prevTyped.type === 'spheres') {
+        removeFromList(sphereObjects, hostObject);
+        delete sphereObjectDictionary[hostObject.id];
+      }
+
+      if (prevClickable !== nextClickable) {
+        if (nextClickable) {
+          addIfMissing(clickableObjects, hostObject);
+        } else {
+          removeFromList(clickableObjects, hostObject);
+        }
+      }
+
+      if (prevTooltip !== nextTooltip) {
+        if (nextTooltip) {
+          addIfMissing(tooltipObjects, hostObject);
+        } else {
+          removeFromList(tooltipObjects, hostObject);
+        }
+      }
+
+      const prevInteractive = prevClickable || prevTooltip;
+      const nextInteractive = nextClickable || nextTooltip;
+      if (prevInteractive !== nextInteractive) {
+        if (nextInteractive) {
+          addIfMissing(interactiveObjects, hostObject);
+        } else {
+          removeFromList(interactiveObjects, hostObject);
+        }
+      }
+
+      if (nextInteractive) {
+        objectDictionary[hostObject.id] = nextJsonObject;
+      } else if (prevInteractive) {
+        delete objectDictionary[hostObject.id];
+      }
+    },
+    unregisterObject(hostObject) {
+      if (sphereObjectDictionary[hostObject.id] !== undefined) {
+        removeFromList(sphereObjects, hostObject);
+        delete sphereObjectDictionary[hostObject.id];
+      }
+      if (objectDictionary[hostObject.id] !== undefined) {
+        removeFromList(clickableObjects, hostObject);
+        removeFromList(tooltipObjects, hostObject);
+        removeFromList(interactiveObjects, hostObject);
+        delete objectDictionary[hostObject.id];
       }
     },
     getClickableObjects() {

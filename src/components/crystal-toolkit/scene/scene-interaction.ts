@@ -37,18 +37,28 @@ type CreateSceneInteractionControllerArgs<T> = {
     event: MouseEvent,
     meta?: { isDragClick: boolean }
   ) => void;
+  hasContextMenuHandler?: () => boolean;
+  onContextMenuReference?: (
+    reference: SceneInteractionReference<T>,
+    event: MouseEvent,
+    local: { offsetX: number; offsetY: number }
+  ) => void;
 };
 
 export interface SceneInteractionController {
   pointerDownListener: (event: Event) => void;
+  pointerUpListener: (event: Event) => void;
+  pointerCancelListener: () => void;
   mouseMoveListener: (event: Event) => void;
   mouseLeaveListener: () => void;
   clickListener: (event: Event) => void;
+  contextMenuListener: (event: Event) => void;
   getHoverPickingPasses(): number;
   dispose(): void;
 }
 
 const DRAG_CLICK_THRESHOLD_PX = 5;
+const RIGHT_UP_CONTEXTMENU_SUPPRESS_MS = 120;
 
 export function createSceneInteractionController<T>({
   tooltipController,
@@ -60,12 +70,40 @@ export function createSceneInteractionController<T>({
   getClickedReference,
   getIntersectedReferences,
   renderScene,
-  onClickReference
+  onClickReference,
+  hasContextMenuHandler,
+  onContextMenuReference
 }: CreateSceneInteractionControllerArgs<T>): SceneInteractionController {
   let pendingFrameId: number | undefined;
   let pendingPointerPosition: { x: number; y: number } | null = null;
   let pointerDownPosition: { x: number; y: number } | null = null;
+  let rightPointerDown: { x: number; y: number; maxDrag: number } | null = null;
+  let lastRightPointerUpAt = -Infinity;
   let hoverPickingPasses = 0;
+
+  const getLocalCoordinates = (mouseEvent: MouseEvent) => {
+    if (
+      mouseEvent.target === domElement &&
+      typeof mouseEvent.offsetX === 'number' &&
+      typeof mouseEvent.offsetY === 'number'
+    ) {
+      return { offsetX: mouseEvent.offsetX, offsetY: mouseEvent.offsetY };
+    }
+    const rect = domElement.getBoundingClientRect();
+    return {
+      offsetX: mouseEvent.clientX - rect.left,
+      offsetY: mouseEvent.clientY - rect.top
+    };
+  };
+
+  const emitContextMenu = (mouseEvent: MouseEvent) => {
+    if (!onContextMenuReference || !hasContextMenuHandler?.()) {
+      return;
+    }
+    const local = getLocalCoordinates(mouseEvent);
+    const reference = getClickedReference(local.offsetX, local.offsetY, getClickableObjects());
+    onContextMenuReference(reference, mouseEvent, local);
+  };
 
   const updatePointerState = (isPointerVisible: boolean) => {
     if (isPointerVisible) {
@@ -123,9 +161,55 @@ export function createSceneInteractionController<T>({
     pointerDownListener(event) {
       const pointerEvent = event as MouseEvent;
       pointerDownPosition = { x: pointerEvent.clientX, y: pointerEvent.clientY };
+      if (pointerEvent.button === 2) {
+        rightPointerDown = { x: pointerEvent.clientX, y: pointerEvent.clientY, maxDrag: 0 };
+      }
+    },
+    pointerUpListener(event) {
+      const pointerEvent = event as MouseEvent;
+      if (pointerEvent.button !== 2 || !rightPointerDown) {
+        return;
+      }
+      const finalDistance = Math.hypot(
+        pointerEvent.clientX - rightPointerDown.x,
+        pointerEvent.clientY - rightPointerDown.y
+      );
+      const isDrag =
+        rightPointerDown.maxDrag > DRAG_CLICK_THRESHOLD_PX ||
+        finalDistance > DRAG_CLICK_THRESHOLD_PX;
+      rightPointerDown = null;
+      lastRightPointerUpAt = performance.now();
+      if (!isDrag) {
+        emitContextMenu(pointerEvent);
+      }
+    },
+    pointerCancelListener() {
+      pointerDownPosition = null;
+      rightPointerDown = null;
     },
     mouseMoveListener(event) {
       const mouseEvent = event as MouseEvent;
+      if (rightPointerDown) {
+        const dragDistance = Math.hypot(
+          mouseEvent.clientX - rightPointerDown.x,
+          mouseEvent.clientY - rightPointerDown.y
+        );
+        if (dragDistance > rightPointerDown.maxDrag) {
+          rightPointerDown.maxDrag = dragDistance;
+        }
+      }
+      // Skip expensive hover raycasting while orbiting or panning with a mouse button held.
+      if (typeof mouseEvent.buttons === 'number' && mouseEvent.buttons !== 0) {
+        if (pendingFrameId !== undefined) {
+          cancelAnimationFrame(pendingFrameId);
+          pendingFrameId = undefined;
+        }
+        pendingPointerPosition = null;
+        if (tooltipController.hideTooltipIfNeeded()) {
+          renderScene();
+        }
+        return;
+      }
       if (renderer instanceof WebGLRenderer || true) {
         pendingPointerPosition = { x: mouseEvent.offsetX, y: mouseEvent.offsetY };
         if (pendingFrameId === undefined) {
@@ -166,6 +250,22 @@ export function createSceneInteractionController<T>({
         console.warn('No implementation of click for SVG');
       }
     },
+    contextMenuListener(event) {
+      if (!hasContextMenuHandler?.()) {
+        return;
+      }
+      const mouseEvent = event as MouseEvent;
+      mouseEvent.preventDefault();
+      // On macOS, contextmenu fires on mousedown before any drag occurs; wait for pointerup.
+      // On Windows/Linux, contextmenu fires right after pointerup; avoid double-firing.
+      if (
+        rightPointerDown !== null ||
+        performance.now() - lastRightPointerUpAt < RIGHT_UP_CONTEXTMENU_SUPPRESS_MS
+      ) {
+        return;
+      }
+      emitContextMenu(mouseEvent);
+    },
     getHoverPickingPasses() {
       return hoverPickingPasses;
     },
@@ -176,6 +276,7 @@ export function createSceneInteractionController<T>({
       }
       pendingPointerPosition = null;
       pointerDownPosition = null;
+      rightPointerDown = null;
       updatePointerState(false);
     }
   };

@@ -18,7 +18,11 @@ import {
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { RadiusTubeBufferGeometry } from './RadiusTubeBufferGeometry';
-import { isSharedThreeResource, markSharedThreeResource } from '../utils';
+import {
+  isSharedThreeResource,
+  markSharedThreeResource,
+  unmarkSharedThreeResource
+} from '../utils';
 
 export const DEFAULT_DASHED_LINE_COLOR = '#000000';
 export const DEFAULT_LINE_COLOR = '#2c3c54';
@@ -80,6 +84,69 @@ type InstancedCylinderObject = THREE.Object3D & {
 const RadiusTubeGeometryCtor = RadiusTubeBufferGeometry as unknown as new (
   ...args: any[]
 ) => THREE.BufferGeometry;
+
+export type InPlacePatchResult = 'unchanged' | 'patched' | 'incompatible';
+
+const SCRATCH_UP = new THREE.Vector3(0, 1, 0);
+const scratchMatrix = new THREE.Matrix4();
+const scratchPosition = new THREE.Vector3();
+const scratchScale = new THREE.Vector3();
+const scratchQuaternion = new THREE.Quaternion();
+const scratchStart = new THREE.Vector3();
+const scratchEnd = new THREE.Vector3();
+const scratchDirection = new THREE.Vector3();
+const scratchMidpoint = new THREE.Vector3();
+const scratchColor = new THREE.Color();
+
+function positionsEqual(a: ThreePosition | undefined, b: ThreePosition | undefined): boolean {
+  if (!a || !b) return false;
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+}
+
+function positionPairsEqual(a: PositionPair | undefined, b: PositionPair | undefined): boolean {
+  if (!a || !b) return false;
+  return positionsEqual(a[0], b[0]) && positionsEqual(a[1], b[1]);
+}
+
+function writeSegmentMatrix(positionPair: PositionPair, targetMatrix: THREE.Matrix4) {
+  scratchStart.set(positionPair[0][0], positionPair[0][1], positionPair[0][2]);
+  scratchEnd.set(positionPair[1][0], positionPair[1][1], positionPair[1][2]);
+  scratchDirection.subVectors(scratchEnd, scratchStart);
+  const length = scratchDirection.length();
+  scratchMidpoint.addVectors(scratchStart, scratchEnd).multiplyScalar(0.5);
+  if (length > 1e-12) {
+    scratchDirection.multiplyScalar(1 / length);
+    scratchQuaternion.setFromUnitVectors(SCRATCH_UP, scratchDirection);
+  } else {
+    scratchQuaternion.identity();
+  }
+  scratchScale.set(1, length, 1);
+  targetMatrix.compose(scratchMidpoint, scratchQuaternion, scratchScale);
+}
+
+function placeSegmentMeshFromPair(mesh: THREE.Mesh, positionPair: PositionPair) {
+  scratchStart.set(positionPair[0][0], positionPair[0][1], positionPair[0][2]);
+  scratchEnd.set(positionPair[1][0], positionPair[1][1], positionPair[1][2]);
+  scratchDirection.subVectors(scratchEnd, scratchStart);
+  const length = scratchDirection.length();
+  scratchMidpoint.addVectors(scratchStart, scratchEnd).multiplyScalar(0.5);
+  if (length > 1e-12) {
+    scratchDirection.multiplyScalar(1 / length);
+    scratchQuaternion.setFromUnitVectors(SCRATCH_UP, scratchDirection);
+  } else {
+    scratchQuaternion.identity();
+  }
+  mesh.scale.y = length;
+  mesh.position.copy(scratchMidpoint);
+  mesh.setRotationFromQuaternion(scratchQuaternion);
+}
+
+function computeInstancedCapacity(count: number, headroom: boolean): number {
+  if (!headroom) {
+    return count;
+  }
+  return Math.max(count + 16, Math.ceil(count * 1.25));
+}
 
 // i think it would be better to have a mixin or a decorator, so we do not need
 // to create a sub class for each kind of curve. we would store the original curve and
@@ -198,17 +265,17 @@ export class ThreeBuilder {
     positions: ThreePosition[],
     radius: number
   ) {
-    const matrix = new THREE.Matrix4();
-    const positionVector = new THREE.Vector3();
-    const scaleVector = new THREE.Vector3(radius, radius, radius);
-    const quaternion = new THREE.Quaternion();
+    scratchScale.set(radius, radius, radius);
+    scratchQuaternion.identity();
 
-    positions.forEach((position, index) => {
-      positionVector.set(...position);
-      matrix.compose(positionVector, quaternion, scaleVector);
-      mesh.setMatrixAt(index, matrix);
-    });
+    for (let index = 0; index < positions.length; index += 1) {
+      const position = positions[index];
+      scratchPosition.set(position[0], position[1], position[2]);
+      scratchMatrix.compose(scratchPosition, scratchQuaternion, scratchScale);
+      mesh.setMatrixAt(index, scratchMatrix);
+    }
 
+    mesh.count = positions.length;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
@@ -218,17 +285,12 @@ export class ThreeBuilder {
     mesh: InstancedMesh,
     positionPairs: PositionPair[]
   ) {
-    const matrix = new THREE.Matrix4();
-    positionPairs.forEach((positionPair, index) => {
-      const placement = this.getSegmentPlacement(positionPair);
-      matrix.compose(
-        placement.midpoint,
-        placement.quaternion,
-        new THREE.Vector3(1, placement.length, 1)
-      );
-      mesh.setMatrixAt(index, matrix);
-    });
+    for (let index = 0; index < positionPairs.length; index += 1) {
+      writeSegmentMatrix(positionPairs[index], scratchMatrix);
+      mesh.setMatrixAt(index, scratchMatrix);
+    }
 
+    mesh.count = positionPairs.length;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
@@ -536,7 +598,11 @@ export class ThreeBuilder {
     return obj;
   }
 
-  public makeCylinders(object_json: SceneJsonLike, obj: THREE.Object3D) {
+  public makeCylinders(
+    object_json: SceneJsonLike,
+    obj: THREE.Object3D,
+    options?: { instancedHeadroom?: boolean }
+  ) {
     const { radius = 1, radiusTop, radiusBottom, color } = object_json;
     const perCylinderGeometry = Array.isArray(radiusTop);
     perCylinderGeometry && this.validateRadiusArrays(object_json as RadiusArrayConfig);
@@ -547,7 +613,11 @@ export class ThreeBuilder {
 
     if (this.shouldUseInstancedCylinders(object_json)) {
       const positionPairs = object_json.positionPairs as PositionPair[];
-      const instancedMesh = new THREE.InstancedMesh(geom, mat, positionPairs.length);
+      const capacity = computeInstancedCapacity(
+        positionPairs.length,
+        Boolean(options?.instancedHeadroom)
+      );
+      const instancedMesh = new THREE.InstancedMesh(geom, mat, capacity);
       instancedMesh.name = 'cylinder-instances';
       this.updateInstancedCylinderMatrices(instancedMesh, positionPairs);
       (obj as InstancedCylinderObject).userData.instancedCylinder = true;
@@ -714,7 +784,9 @@ export class ThreeBuilder {
     const cacheKey = this.getMaterialCacheKey(color, opacity);
     const cachedEntry = this.materialCache.get(cacheKey);
     if (cachedEntry) {
-      return options.shared ? cachedEntry.material : cachedEntry.material.clone();
+      return options.shared
+        ? cachedEntry.material
+        : unmarkSharedThreeResource(cachedEntry.material.clone());
     }
 
     const parameters = Object.assign({}, this.settings.material.parameters, {
@@ -725,21 +797,25 @@ export class ThreeBuilder {
     if (this.settings.renderer === Renderer.SVG) {
       const material = markSharedThreeResource(new THREE.MeshBasicMaterial(parameters));
       this.materialCache.set(cacheKey, { material });
-      return options.shared ? material : material.clone();
+      return options.shared ? material : unmarkSharedThreeResource(material.clone());
     }
 
     switch (this.settings.material.type) {
       case Material.standard: {
         const material = markSharedThreeResource(new THREE.MeshStandardMaterial(parameters));
         this.materialCache.set(cacheKey, { material });
-        return options.shared ? material : material.clone();
+        return options.shared ? material : unmarkSharedThreeResource(material.clone());
       }
       default:
         throw new Error('Unknown material.');
     }
   }
 
-  public makeSphere(object_json: SceneJsonLike, obj: THREE.Object3D) {
+  public makeSphere(
+    object_json: SceneJsonLike,
+    obj: THREE.Object3D,
+    options?: { instancedHeadroom?: boolean }
+  ) {
     const sphereRadius = object_json.radius * this.settings.sphereScale;
 
     if (this.shouldUseInstancedSpheres(object_json)) {
@@ -748,17 +824,21 @@ export class ThreeBuilder {
         object_json.phiStart,
         object_json.phiEnd
       );
+      const capacity = computeInstancedCapacity(
+        object_json.positions.length,
+        Boolean(options?.instancedHeadroom)
+      );
       const instancedMesh = new THREE.InstancedMesh(
         unitGeometry,
         this.makeMaterial('#ffffff', object_json.animate, 1.0, { shared: true }),
-        object_json.positions.length
+        capacity
       );
       instancedMesh.name = `${object_json.type || 'sphere'}-instances`;
       this.updateInstancedSphereMatrices(instancedMesh, object_json.positions, sphereRadius);
       this.initializeInstancedSphereColors(
         instancedMesh,
         object_json.color,
-        object_json.positions.length
+        capacity
       );
       (obj as InstancedSphereObject).userData.instancedSphere = true;
       (obj as InstancedSphereObject).userData.interactiveInstancedSphere = Boolean(
@@ -864,10 +944,14 @@ export class ThreeBuilder {
     return obj;
   }
 
-  public makeObject(object_json: SceneJsonLike, obj: THREE.Object3D): THREE.Object3D {
+  public makeObject(
+    object_json: SceneJsonLike,
+    obj: THREE.Object3D,
+    options?: { instancedHeadroom?: boolean }
+  ): THREE.Object3D {
     switch (object_json.type as JSON3DObject) {
       case JSON3DObject.SPHERES: {
-        return this.makeSphere(object_json, obj);
+        return this.makeSphere(object_json, obj, options);
       }
       case JSON3DObject.BEZIER: {
         return this.makeBezierTube(object_json, obj);
@@ -876,7 +960,7 @@ export class ThreeBuilder {
         return this.makeEllipsoids(object_json, obj);
       }
       case JSON3DObject.CYLINDERS: {
-        return this.makeCylinders(object_json, obj);
+        return this.makeCylinders(object_json, obj, options);
       }
       case JSON3DObject.CUBES: {
         return this.makeCube(object_json, obj);
@@ -1149,6 +1233,309 @@ export class ThreeBuilder {
 
   public updateCylinderColor(obj: THREE.Object3D, _baseJsonObject: SceneJsonLike, newColor: string) {
     this.updateChildObjectColors(obj, newColor);
+  }
+
+  public patchSphereInPlace(
+    obj: THREE.Object3D,
+    prevJson: SceneJsonLike,
+    nextJson: SceneJsonLike
+  ): InPlacePatchResult {
+    if (
+      prevJson.type !== JSON3DObject.SPHERES ||
+      nextJson.type !== JSON3DObject.SPHERES ||
+      prevJson.animate ||
+      nextJson.animate ||
+      prevJson.hoverLabel !== nextJson.hoverLabel ||
+      prevJson.phiStart !== nextJson.phiStart ||
+      prevJson.phiEnd !== nextJson.phiEnd ||
+      !Array.isArray(nextJson.positions)
+    ) {
+      return 'incompatible';
+    }
+
+    const nextPositions = nextJson.positions as ThreePosition[];
+    const nextRadius = nextJson.radius * this.settings.sphereScale;
+    const isCurrentlyInstanced = Boolean((obj as InstancedSphereObject).userData.instancedSphere);
+
+    if (isCurrentlyInstanced) {
+      const mesh = this.getInstancedSphereMesh(obj);
+      if (!mesh || nextPositions.length > mesh.instanceMatrix.count) {
+        return 'incompatible';
+      }
+
+      const prevRadius = (obj as InstancedSphereObject).userData.baseRadius ?? nextRadius;
+      const prevColor = (obj as InstancedSphereObject).userData.baseColor ?? prevJson.color;
+      let prevPositions = (obj as InstancedSphereObject).userData.spherePositions;
+      if (!prevPositions) {
+        prevPositions = [];
+        (obj as InstancedSphereObject).userData.spherePositions = prevPositions;
+      }
+      const prevCount = prevPositions.length;
+      const radiusChanged = prevRadius !== nextRadius;
+      const countChanged = mesh.count !== nextPositions.length;
+      const colorChanged = prevColor !== nextJson.color;
+      let matrixDirty = countChanged || radiusChanged;
+
+      scratchScale.set(nextRadius, nextRadius, nextRadius);
+      scratchQuaternion.identity();
+
+      for (let index = 0; index < nextPositions.length; index += 1) {
+        const nextPos = nextPositions[index];
+        const prevPos = index < prevCount ? prevPositions[index] : undefined;
+        const posChanged = !positionsEqual(prevPos, nextPos);
+        if (radiusChanged || posChanged) {
+          scratchPosition.set(nextPos[0], nextPos[1], nextPos[2]);
+          scratchMatrix.compose(scratchPosition, scratchQuaternion, scratchScale);
+          mesh.setMatrixAt(index, scratchMatrix);
+          if (posChanged) {
+            if (prevPos) {
+              prevPos[0] = nextPos[0];
+              prevPos[1] = nextPos[1];
+              prevPos[2] = nextPos[2];
+            } else {
+              prevPositions[index] = [nextPos[0], nextPos[1], nextPos[2]];
+            }
+          }
+          matrixDirty = true;
+        }
+      }
+
+      if (prevPositions.length !== nextPositions.length) {
+        prevPositions.length = nextPositions.length;
+      }
+
+      if (matrixDirty) {
+        mesh.count = nextPositions.length;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingBox();
+        mesh.computeBoundingSphere();
+        (obj as InstancedSphereObject).userData.baseRadius = nextRadius;
+      }
+
+      if (colorChanged || nextPositions.length > prevCount) {
+        scratchColor.set(nextJson.color);
+        const start = colorChanged ? 0 : prevCount;
+        for (let index = start; index < nextPositions.length; index += 1) {
+          mesh.setColorAt(index, scratchColor);
+        }
+        if (mesh.instanceColor) {
+          mesh.instanceColor.needsUpdate = true;
+        }
+        (obj as InstancedSphereObject).userData.baseColor = nextJson.color;
+      }
+
+      (obj as InstancedSphereObject).userData.interactiveInstancedSphere = Boolean(
+        nextJson.clickable || nextJson.tooltip
+      );
+
+      return matrixDirty || colorChanged ? 'patched' : 'unchanged';
+    }
+
+    if (this.shouldUseInstancedSpheres(nextJson) || obj.children.length !== nextPositions.length) {
+      return 'incompatible';
+    }
+
+    let changed = false;
+    for (let index = 0; index < nextPositions.length; index += 1) {
+      const child = obj.children[index];
+      const nextPos = nextPositions[index];
+      if (
+        child.position.x !== nextPos[0] ||
+        child.position.y !== nextPos[1] ||
+        child.position.z !== nextPos[2]
+      ) {
+        child.position.set(nextPos[0], nextPos[1], nextPos[2]);
+        child.updateMatrix();
+        changed = true;
+      }
+    }
+
+    if (prevJson.radius !== nextJson.radius) {
+      this.updateSphereRadius(obj, nextJson, nextRadius);
+      changed = true;
+    }
+
+    if (prevJson.color !== nextJson.color) {
+      this.updateSphereColor(obj, nextJson, nextJson.color);
+      changed = true;
+    }
+
+    return changed ? 'patched' : 'unchanged';
+  }
+
+  public patchCylindersInPlace(
+    obj: THREE.Object3D,
+    prevJson: SceneJsonLike,
+    nextJson: SceneJsonLike
+  ): InPlacePatchResult {
+    if (
+      prevJson.type !== JSON3DObject.CYLINDERS ||
+      nextJson.type !== JSON3DObject.CYLINDERS ||
+      prevJson.animate ||
+      nextJson.animate ||
+      prevJson.hoverLabel !== nextJson.hoverLabel ||
+      Boolean(prevJson.clickable) !== Boolean(nextJson.clickable) ||
+      Boolean(prevJson.tooltip) !== Boolean(nextJson.tooltip) ||
+      Array.isArray(prevJson.radiusTop) ||
+      Array.isArray(nextJson.radiusTop) ||
+      Array.isArray(prevJson.radiusBottom) ||
+      Array.isArray(nextJson.radiusBottom) ||
+      Array.isArray(prevJson.color) ||
+      Array.isArray(nextJson.color) ||
+      prevJson.radius !== nextJson.radius ||
+      prevJson.radiusTop !== nextJson.radiusTop ||
+      prevJson.radiusBottom !== nextJson.radiusBottom ||
+      !Array.isArray(nextJson.positionPairs)
+    ) {
+      return 'incompatible';
+    }
+
+    const nextPairs = nextJson.positionPairs as PositionPair[];
+    const isCurrentlyInstanced = Boolean(
+      (obj as InstancedCylinderObject).userData.instancedCylinder
+    );
+
+    if (isCurrentlyInstanced) {
+      const mesh = this.getInstancedCylinderMesh(obj);
+      if (!mesh || nextPairs.length > mesh.instanceMatrix.count) {
+        return 'incompatible';
+      }
+
+      let prevPairs = (obj as InstancedCylinderObject).userData.cylinderPositionPairs;
+      if (!prevPairs) {
+        prevPairs = [];
+        (obj as InstancedCylinderObject).userData.cylinderPositionPairs = prevPairs;
+      }
+      const prevCount = prevPairs.length;
+      const countChanged = mesh.count !== nextPairs.length;
+      let matrixDirty = countChanged;
+
+      for (let index = 0; index < nextPairs.length; index += 1) {
+        const nextPair = nextPairs[index];
+        const prevPair = index < prevCount ? prevPairs[index] : undefined;
+        if (!positionPairsEqual(prevPair, nextPair)) {
+          writeSegmentMatrix(nextPair, scratchMatrix);
+          mesh.setMatrixAt(index, scratchMatrix);
+          if (prevPair) {
+            prevPair[0][0] = nextPair[0][0];
+            prevPair[0][1] = nextPair[0][1];
+            prevPair[0][2] = nextPair[0][2];
+            prevPair[1][0] = nextPair[1][0];
+            prevPair[1][1] = nextPair[1][1];
+            prevPair[1][2] = nextPair[1][2];
+          } else {
+            prevPairs[index] = [
+              [nextPair[0][0], nextPair[0][1], nextPair[0][2]],
+              [nextPair[1][0], nextPair[1][1], nextPair[1][2]]
+            ];
+          }
+          matrixDirty = true;
+        }
+      }
+
+      if (prevPairs.length !== nextPairs.length) {
+        prevPairs.length = nextPairs.length;
+      }
+
+      if (matrixDirty) {
+        mesh.count = nextPairs.length;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingBox();
+        mesh.computeBoundingSphere();
+      }
+
+      const colorChanged = prevJson.color !== nextJson.color;
+      if (colorChanged && typeof nextJson.color === 'string') {
+        this.updateObjectColor(mesh, nextJson.color);
+      }
+
+      return matrixDirty || colorChanged ? 'patched' : 'unchanged';
+    }
+
+    if (this.shouldUseInstancedCylinders(nextJson) || obj.children.length !== nextPairs.length) {
+      return 'incompatible';
+    }
+
+    const prevPairs = Array.isArray(prevJson.positionPairs)
+      ? (prevJson.positionPairs as PositionPair[])
+      : [];
+    let changed = false;
+
+    for (let index = 0; index < nextPairs.length; index += 1) {
+      const nextPair = nextPairs[index];
+      if (!positionPairsEqual(prevPairs[index], nextPair)) {
+        const mesh = obj.children[index] as THREE.Mesh;
+        placeSegmentMeshFromPair(mesh, nextPair);
+        mesh.updateMatrix();
+        changed = true;
+      }
+    }
+
+    if (prevJson.color !== nextJson.color && typeof nextJson.color === 'string') {
+      this.updateCylinderColor(obj, nextJson, nextJson.color);
+      changed = true;
+    }
+
+    return changed ? 'patched' : 'unchanged';
+  }
+
+  public patchLineInPlace(
+    obj: THREE.Object3D,
+    prevJson: SceneJsonLike,
+    nextJson: SceneJsonLike
+  ): InPlacePatchResult {
+    if (
+      prevJson.type !== JSON3DObject.LINES ||
+      nextJson.type !== JSON3DObject.LINES ||
+      !Array.isArray(prevJson.positions) ||
+      !Array.isArray(nextJson.positions)
+    ) {
+      return 'incompatible';
+    }
+
+    const lineMesh = obj.children[0] as THREE.LineSegments | undefined;
+    if (!lineMesh || !(lineMesh instanceof THREE.LineSegments)) {
+      return 'incompatible';
+    }
+
+    const prevPositions = prevJson.positions as ThreePosition[];
+    const nextPositions = nextJson.positions as ThreePosition[];
+    const styleChanged =
+      prevJson.color !== nextJson.color ||
+      prevJson.line_width !== nextJson.line_width ||
+      prevJson.scale !== nextJson.scale ||
+      prevJson.dashSize !== nextJson.dashSize ||
+      prevJson.gapSize !== nextJson.gapSize;
+
+    const posAttr = lineMesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!posAttr || posAttr.count !== nextPositions.length) {
+      return 'incompatible';
+    }
+
+    let geometryChanged = false;
+    for (let index = 0; index < nextPositions.length; index += 1) {
+      const nextPos = nextPositions[index];
+      if (
+        index >= prevPositions.length ||
+        !positionsEqual(prevPositions[index], nextPos)
+      ) {
+        posAttr.setXYZ(index, nextPos[0], nextPos[1], nextPos[2]);
+        geometryChanged = true;
+      }
+    }
+
+    if (geometryChanged) {
+      posAttr.needsUpdate = true;
+      lineMesh.geometry.computeBoundingBox();
+      lineMesh.geometry.computeBoundingSphere();
+      this.applyLineDistancesIfNeeded(lineMesh, nextJson);
+    }
+
+    if (styleChanged) {
+      this.updateLineStyle(obj, nextJson);
+    }
+
+    return geometryChanged || styleChanged ? 'patched' : 'unchanged';
   }
 
   private getCubeGeometry(size: number) {

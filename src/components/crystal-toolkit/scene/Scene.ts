@@ -44,6 +44,7 @@ import {
   type SceneMeasurementSnapshot
 } from './measurement-controller';
 import { buildSceneGraph } from './scene-graph';
+import { reconcileSceneGraph } from './scene-reconciler';
 import {
   applyOrthographicCameraFrame,
   calculateCameraFrame,
@@ -68,6 +69,43 @@ type VisibilityMap = Record<string, boolean>;
 type SceneClickReference = SceneInteractionReference<SceneJsonLike>;
 type SceneSize = { width: number; height: number };
 
+export interface SceneUpdateOptions {
+  /**
+   * Reconcile the incoming Scene JSON in-place against the currently mounted
+   * Three.js scene graph when compatible, falling back to a full rebuild otherwise.
+   * @default false
+   */
+  incremental?: boolean;
+  /**
+   * Keep the current camera position, orientation, and zoom instead of
+   * re-framing the scene via `setupCamera`.
+   * @default false
+   */
+  preserveCamera?: boolean;
+}
+
+export interface SceneUpdateResult {
+  mode: 'patched' | 'rebuilt';
+  changed: boolean;
+}
+
+export interface SceneContextMenuEvent {
+  /** Hit clickable Scene JSON object, or null when right-clicking empty canvas. */
+  object: SceneJsonObject | null;
+  /** Viewport client X coordinate of the triggering mouse/pointer event. */
+  clientX: number;
+  /** Viewport client Y coordinate of the triggering mouse/pointer event. */
+  clientY: number;
+  /** Canvas-local X coordinate. */
+  offsetX: number;
+  /** Canvas-local Y coordinate. */
+  offsetY: number;
+  /** Instance index when hitting an InstancedMesh. */
+  instanceId?: number;
+  /** Underlying DOM pointer/mouse event. */
+  event: MouseEvent;
+}
+
 const scratchWorldMatrix = new THREE.Matrix4();
 const scratchInstanceMatrix = new THREE.Matrix4();
 const scratchProjectedPoint = new THREE.Vector3();
@@ -87,6 +125,7 @@ export default class Scene {
   private pausedByVisibility = false;
   private currentSceneRootName: string | null = null;
   private currentRootObject: THREE.Object3D | null = null;
+  private currentSceneJson: SceneJsonLike | null = null;
   private neutralAxisBuilder: ThreeBuilder | null = null;
   private debugLoadRequestId = 0;
   private settings: SceneSettings;
@@ -110,6 +149,7 @@ export default class Scene {
   private inletPosition!: ScenePosition;
   private objectBuilder: ThreeBuilder;
   private clickCallback: (objects: SceneJsonLike[]) => void;
+  private contextMenuCallback?: (payload: SceneContextMenuEvent) => void;
   private debugHelper: DebugController | null = null;
   private readonly raycaster = new THREE.Raycaster();
 
@@ -130,6 +170,7 @@ export default class Scene {
   private outlineDirty = false;
   private mainViewportConfigured = false;
   private resizeFrameId?: number;
+  private pendingRenderFrameId?: number;
   private screenSelectionLayer: HTMLDivElement | null = null;
   private screenSelectionIndicators = new Map<string, HTMLDivElement>();
 
@@ -224,6 +265,7 @@ export default class Scene {
     this.labelRenderer.setSize(width, height);
     this.labelRenderer.domElement.style.position = 'relative';
     this.labelRenderer.domElement.style.top = `-${height}px`;
+    this.labelRenderer.domElement.style.zIndex = '12';
     this.labelRenderer.domElement.style.pointerEvents = 'none';
   }
 
@@ -273,15 +315,30 @@ export default class Scene {
         this.hitTester.getIntersectedReferences(clientX, clientY, objectsToCheck),
       renderScene: () => this.renderScene(),
       onClickReference: (reference, event, meta) =>
-        this.onClickImplementation(reference, event, meta)
+        this.onClickImplementation(reference, event, meta),
+      hasContextMenuHandler: () => Boolean(this.contextMenuCallback),
+      onContextMenuReference: (reference, event, local) =>
+        this.onContextMenuImplementation(reference, event, local)
     });
     this.renderer.domElement.addEventListener(
       'pointerdown',
       this.interactionController.pointerDownListener
     );
+    this.renderer.domElement.addEventListener(
+      'pointerup',
+      this.interactionController.pointerUpListener
+    );
+    this.renderer.domElement.addEventListener(
+      'pointercancel',
+      this.interactionController.pointerCancelListener
+    );
     this.renderer.domElement.addEventListener('mousemove', this.interactionController.mouseMoveListener);
     this.renderer.domElement.addEventListener('mouseleave', this.interactionController.mouseLeaveListener);
     this.renderer.domElement.addEventListener('click', this.interactionController.clickListener);
+    this.renderer.domElement.addEventListener(
+      'contextmenu',
+      this.interactionController.contextMenuListener
+    );
   }
 
   private scheduleControlsInitialization() {
@@ -313,7 +370,7 @@ export default class Scene {
       animation: this.settings.animation as AnimationStyle,
       dispatchCamera: this.dispatch,
       flushCamera: this.flushCameraDispatch,
-      renderScene: () => this.renderScene(),
+      renderScene: () => this.scheduleRender(),
       startAnimationLoop: () => this.start()
     });
     this.controls = this.controlsController.controls;
@@ -574,8 +631,15 @@ export default class Scene {
     }
     if (rotation) {
       this.camera.quaternion.copy(rotation);
+      // Keep camera.up aligned with the new quaternion so TrackballControls/OrbitControls
+      // never snap or twist around a stale/collinear up vector on subsequent interaction.
+      this.camera.up.set(0, 1, 0).applyQuaternion(rotation);
     } else {
       this.camera.lookAt(this.scene.position);
+    }
+    const controlsWithTarget = this.controls as (SceneControls & { target?: Vector3 }) | null;
+    if (controlsWithTarget?.target instanceof Vector3) {
+      controlsWithTarget.target.copy(this.scene.position);
     }
     this.camera.updateProjectionMatrix(); // needed for the zoom
     this.renderScene();
@@ -713,6 +777,32 @@ export default class Scene {
       label,
       siteIndex
     };
+  }
+
+  public setContextMenuCallback(callback?: (payload: SceneContextMenuEvent) => void) {
+    this.contextMenuCallback = callback;
+  }
+
+  private onContextMenuImplementation(
+    p: SceneClickReference,
+    e: MouseEvent,
+    local: { offsetX: number; offsetY: number }
+  ) {
+    if (!this.contextMenuCallback || this.measurementController?.isEnabled()) {
+      return;
+    }
+    if (this.tooltipHelper.hideTooltipIfNeeded()) {
+      this.renderScene();
+    }
+    this.contextMenuCallback({
+      object: p?.object?.jsonObject ?? null,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      offsetX: local.offsetX,
+      offsetY: local.offsetY,
+      instanceId: p?.object?.instanceId,
+      event: e
+    });
   }
 
   private onClickImplementation(
@@ -893,13 +983,14 @@ export default class Scene {
 
   public updateSettings(
     nextSettings?: Partial<SceneSettings>,
-    options?: { deferRender?: boolean }
+    options?: { deferRender?: boolean; preserveCamera?: boolean }
   ): boolean {
     if (this.destroyed || !this.scene) {
       return false;
     }
 
     const deferRender = Boolean(options?.deferRender);
+    const preserveCamera = Boolean(options?.preserveCamera);
     const prev = this.settings;
     const merged: SceneSettings = { ...defaults, ...nextSettings };
     this.settings = merged;
@@ -961,6 +1052,7 @@ export default class Scene {
 
     if (
       !deferRender &&
+      !preserveCamera &&
       (prev.defaultZoom !== merged.defaultZoom || prev.zoomToFit2D !== merged.zoomToFit2D) &&
       this.currentRootObject &&
       !needsRebuild
@@ -1073,6 +1165,30 @@ export default class Scene {
     }
     if (sizeChanged) {
       this.renderScene();
+    }
+  }
+
+  public isMainViewportConfigured() {
+    return this.mainViewportConfigured;
+  }
+
+  public scheduleRender() {
+    if (this.destroyed || !this.renderer || !this.camera || !this.scene) {
+      return;
+    }
+    if (this.frameId !== undefined || this.pendingRenderFrameId !== undefined) {
+      return;
+    }
+    this.pendingRenderFrameId = requestAnimationFrame(() => {
+      this.pendingRenderFrameId = undefined;
+      this.renderScene();
+    });
+  }
+
+  private clearPendingRender() {
+    if (this.pendingRenderFrameId !== undefined) {
+      cancelAnimationFrame(this.pendingRenderFrameId);
+      this.pendingRenderFrameId = undefined;
     }
   }
 
@@ -1278,7 +1394,89 @@ export default class Scene {
     });
   }
 
-  addToScene(sceneJson: SceneJsonObject, bypassRendering = false) {
+  addToScene(
+    sceneJson: SceneJsonObject,
+    bypassRendering = false,
+    options?: SceneUpdateOptions
+  ): SceneUpdateResult {
+    const preserveCamera = Boolean(options?.preserveCamera);
+    const shouldTryIncremental = Boolean(
+      options?.incremental && this.currentRootObject && this.currentSceneJson
+    );
+
+    if (shouldTryIncremental && this.currentRootObject && this.currentSceneJson) {
+      const patch = reconcileSceneGraph({
+        rootObject: this.currentRootObject,
+        prevSceneJson: this.currentSceneJson,
+        nextSceneJson: sceneJson as SceneJsonLike,
+        extractAxis: this.settings.extractAxis,
+        threeUUIDToJsonObject: this.threeUUIDTojsonObject,
+        computeIdToThree: this.computeIdToThree,
+        objectBuilder: this.objectBuilder,
+        makeLeafObject: (objectJson, buildOptions) => this.makeObject(objectJson, buildOptions),
+        updateLeafRegistration: (hostObject, prevJson, nextJson) =>
+          this.objectRegistry.updateObject(hostObject, prevJson, nextJson),
+        unregisterLeafObject: (hostObject) => this.objectRegistry.unregisterObject(hostObject)
+      });
+
+      if (patch.compatible) {
+        this.currentSceneJson = sceneJson as SceneJsonLike;
+        this.currentSceneRootName = this.currentRootObject.name || sceneJson.name || null;
+
+        if (patch.topologyChanged) {
+          this.rebuildObjectNameIndex();
+        }
+
+        if (patch.axisChanged) {
+          if (this.axis) {
+            disposeSceneHierarchy(this.axis);
+          }
+          this.axisJson = patch.axisJson;
+          this.axis = (patch.axisJson ? this.buildNeutralAxis(patch.axisJson) : null) as Object3D;
+          this.syncInsetWithCurrentScene();
+        }
+
+        if (patch.changed) {
+          this.currentRootObject.updateMatrixWorld(true);
+          if (patch.removedUuids.size > 0) {
+            this.tooltipHelper.hideTooltipIfNeeded();
+          }
+          if (this.selectionController.hasSelection()) {
+            this.selectionController.syncSelectionMetadata({
+              findThreeById: (id) => this.computeIdToThree[id],
+              findJsonByUuid: (uuid) => this.threeUUIDTojsonObject[uuid]
+            });
+            this.outlineDirty = true;
+            if (this.settings.secondaryObjectView) {
+              this.refreshOutlineIfNeeded();
+              if (this.selectionController.hasOutlineChildren()) {
+                this.inset.showObject(this.selectionController.getOutlineChildren());
+              } else {
+                this.inset.showAxis();
+              }
+            }
+          }
+          if (this.currentHighlights !== undefined) {
+            this.syncHighlights();
+          }
+          this.measurementController?.setFocusContext({
+            rootObject: this.currentRootObject,
+            threeUUIDToJsonObject: this.threeUUIDTojsonObject
+          });
+        }
+
+        if (!preserveCamera) {
+          this.setupCamera(this.currentRootObject);
+        }
+        this.renderBackgroundSnapshotIfNeeded();
+        if (!bypassRendering && (patch.changed || !preserveCamera)) {
+          this.renderScene();
+        }
+        return { mode: 'patched', changed: patch.changed };
+      }
+    }
+
+    const hadPreviousScene = Boolean(this.currentRootObject);
     // Replace the previous scene root even when the incoming scene has a different name.
     let outlinedObject: SelectionPersistence[] = [];
     const targetNameToReplace =
@@ -1304,6 +1502,7 @@ export default class Scene {
     });
     this.currentSceneRootName = rootObject.name || sceneJson.name || null;
     this.currentRootObject = rootObject;
+    this.currentSceneJson = sceneJson as SceneJsonLike;
     this.threeUUIDTojsonObject = threeUUIDToJsonObject;
     this.computeIdToThree = computeIdToThree;
     // 左下角坐标轴用固定比例重建：显示模式的原子/键缩放只应作用于晶体本身。
@@ -1321,7 +1520,9 @@ export default class Scene {
       rootObject: this.currentRootObject,
       threeUUIDToJsonObject: this.threeUUIDTojsonObject
     });
-    this.setupCamera(rootObject);
+    if (!(preserveCamera && hadPreviousScene)) {
+      this.setupCamera(rootObject);
+    }
     this.restorePreviousSelection(outlinedObject);
     if (this.currentHighlights !== undefined) {
       this.syncHighlights();
@@ -1332,6 +1533,7 @@ export default class Scene {
     if (!bypassRendering) {
       this.renderScene();
     }
+    return { mode: 'rebuilt', changed: true };
   }
 
   private setupCamera(rootObject: THREE.Object3D) {
@@ -1371,10 +1573,13 @@ export default class Scene {
     return rootObject;
   }
 
-  makeObject(object_json: SceneJsonLike): THREE.Object3D {
+  makeObject(
+    object_json: SceneJsonLike,
+    options?: { instancedHeadroom?: boolean }
+  ): THREE.Object3D {
     const obj = new THREE.Object3D();
     this.objectRegistry.registerObject(obj, object_json);
-    return this.objectBuilder.makeObject(object_json, obj);
+    return this.objectBuilder.makeObject(object_json, obj, options);
   }
 
   start() {
@@ -1412,6 +1617,7 @@ export default class Scene {
   }
 
   renderScene() {
+    this.clearPendingRender();
     if (this.destroyed || !this.renderer || !this.camera || !this.scene) {
       return;
     }
@@ -1431,6 +1637,7 @@ export default class Scene {
       this.outline.renderOutline(this.outlineScene, this.camera);
     }
     this.labelRenderer.render(this.scene, this.camera);
+    this.clampActiveTooltipToViewport();
 
     if (this.renderer instanceof WebGLRenderer) {
       (this.renderer as any).clearDepth();
@@ -1444,6 +1651,50 @@ export default class Scene {
     //TODO(chab) make a dedicated rendering for SVG
     this.renderInlet();
     this.updateScreenSelectionIndicators();
+  }
+
+  private clampActiveTooltipToViewport() {
+    if (!this.tooltipHelper.isVisible() || !this.camera) {
+      return;
+    }
+    const { width, height } = this.getCachedMountBBox();
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+    const element = this.tooltipHelper.tooltip.element as HTMLElement | undefined;
+    if (!element) {
+      return;
+    }
+    scratchProjectedPoint.copy(this.tooltipHelper.tooltip.position).project(this.camera);
+    if (
+      !Number.isFinite(scratchProjectedPoint.x) ||
+      !Number.isFinite(scratchProjectedPoint.y)
+    ) {
+      return;
+    }
+
+    const screenX = ((scratchProjectedPoint.x + 1) / 2) * width;
+    const screenY = ((1 - scratchProjectedPoint.y) / 2) * height;
+    const tipWidth = element.offsetWidth || 0;
+    const tipHeight = element.offsetHeight || 0;
+    const halfW = tipWidth / 2;
+    const halfH = tipHeight / 2;
+    const margin = 8;
+    const verticalOffset = 14;
+
+    const minX = Math.min(width / 2, margin + halfW);
+    const maxX = Math.max(width / 2, width - margin - halfW);
+    const clampedX = Math.min(maxX, Math.max(minX, screenX));
+
+    // Place tooltip cleanly above the hovered atom; flip below if near the top edge.
+    const preferredY = screenY - halfH - verticalOffset;
+    const flippedY = screenY + halfH + verticalOffset;
+    const rawY = preferredY >= margin + halfH ? preferredY : flippedY;
+    const minY = Math.min(height / 2, margin + halfH);
+    const maxY = Math.max(height / 2, height - margin - halfH);
+    const clampedY = Math.min(maxY, Math.max(minY, rawY));
+
+    element.style.transform = `translate(-50%, -50%) translate(${clampedX}px, ${clampedY}px)`;
   }
 
   private renderInlet() {
@@ -1465,12 +1716,18 @@ export default class Scene {
       return;
     }
 
+    let visibilityChanged = false;
     Object.keys(namesToVisibility).forEach((objName) => {
       const obj = this.objectNameIndex.get(objName);
-      if (obj) {
-        obj.visible = Boolean(namesToVisibility[objName]);
+      const nextVisible = Boolean(namesToVisibility[objName]);
+      if (obj && obj.visible !== nextVisible) {
+        obj.visible = nextVisible;
+        visibilityChanged = true;
       }
     });
+    if (!visibilityChanged) {
+      return;
+    }
     if (this.selectionController.removeInvisibleSelections((id) => this.computeIdToThree[id])) {
       this.outlineDirty = true;
     }
@@ -1505,9 +1762,15 @@ export default class Scene {
     }
     if (domElement && this.interactionController) {
       domElement.removeEventListener('pointerdown', this.interactionController.pointerDownListener);
+      domElement.removeEventListener('pointerup', this.interactionController.pointerUpListener);
+      domElement.removeEventListener(
+        'pointercancel',
+        this.interactionController.pointerCancelListener
+      );
       domElement.removeEventListener('mousemove', this.interactionController.mouseMoveListener);
       domElement.removeEventListener('mouseleave', this.interactionController.mouseLeaveListener);
       domElement.removeEventListener('click', this.interactionController.clickListener);
+      domElement.removeEventListener('contextmenu', this.interactionController.contextMenuListener);
     }
   }
 
@@ -1582,9 +1845,11 @@ export default class Scene {
     this.pausedByVisibility = false;
     this.currentSceneRootName = null;
     this.currentRootObject = null;
+    this.currentSceneJson = null;
     this.clearPendingControlInit();
     this.clearPendingAnimationStyleTimer();
     this.clearPendingResize();
+    this.clearPendingRender();
     this.computeIdToThree = {};
     this.threeUUIDTojsonObject = {};
     this.objectNameIndex.clear();

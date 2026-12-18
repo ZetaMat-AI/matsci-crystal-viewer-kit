@@ -7,11 +7,17 @@
 }
 
 :where(.mcv-theme, .mcv-root) .ms-tooltiptext {
-  background-color: #000;
+  background-color: rgba(15, 23, 42, 0.92);
   color: #fff;
   text-align: center;
   border-radius: 6px;
-  padding: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-line;
+  max-width: min(300px, calc(100% - 16px));
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
 }
 
 :where(.mcv-theme, .mcv-root) .show-pointer {

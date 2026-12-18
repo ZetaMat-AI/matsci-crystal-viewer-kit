@@ -11,9 +11,11 @@ const sceneApi = vi.hoisted(() => ({
   attachToMountNode: vi.fn(),
   resizeRendererToDisplaySize: vi.fn(),
   scheduleRendererResize: vi.fn(),
+  isMainViewportConfigured: vi.fn(() => true),
+  scheduleRender: vi.fn(),
   renderScene: vi.fn(),
   enableDebug: vi.fn(),
-  addToScene: vi.fn(),
+  addToScene: vi.fn(() => ({ mode: 'rebuilt', changed: true })),
   toggleVisibility: vi.fn(),
   setHighlights: vi.fn(),
   setMeasurement: vi.fn(),
@@ -603,5 +605,49 @@ describe('CrystalToolkitScene', () => {
     expect(screen.getByTestId('custom-settings-icon')).toBeInTheDocument();
     // Non-overridden buttons still render built-in inline SVG icons
     expect(container.querySelectorAll('svg.mcv-icon').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('uses incremental in-place updates and rAF coalescing without layout reflow when incrementalUpdate and preserveCamera are enabled', async () => {
+    const { rerender } = render(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={sceneData}
+        debug={false}
+        toggleVisibility={{}}
+        incrementalUpdate
+        preserveCamera
+      />
+    );
+
+    await waitFor(() => expect(Scene).toHaveBeenCalled());
+    // Initial mount uses full build + initial camera framing.
+    expect(sceneApi.addToScene).toHaveBeenCalledWith(sceneData, true);
+
+    sceneApi.addToScene.mockReturnValueOnce({ mode: 'patched', changed: true });
+    sceneApi.resizeRendererToDisplaySize.mockClear();
+    sceneApi.renderScene.mockClear();
+    sceneApi.scheduleRender.mockClear();
+
+    const updatedData = { ...sceneData };
+    rerender(
+      <CrystalToolkitScene
+        sceneSize={500}
+        settings={{ renderer: Renderer.SVG }}
+        data={updatedData}
+        debug={false}
+        toggleVisibility={{}}
+        incrementalUpdate
+        preserveCamera
+      />
+    );
+
+    expect(sceneApi.addToScene).toHaveBeenLastCalledWith(updatedData, true, {
+      incremental: true,
+      preserveCamera: true,
+    });
+    expect(sceneApi.resizeRendererToDisplaySize).not.toHaveBeenCalled();
+    expect(sceneApi.renderScene).not.toHaveBeenCalled();
+    expect(sceneApi.scheduleRender).toHaveBeenCalledTimes(1);
   });
 });

@@ -24,7 +24,7 @@ import type {
   SceneMeasurementProp,
   SceneMeasurementSnapshot
 } from './scene/measurement-controller';
-import Scene from './scene/Scene';
+import Scene, { type SceneContextMenuEvent } from './scene/Scene';
 import { ScenePosition } from './scene/inset-helper';
 import { subscribe, type Subscription } from './scene/download-event';
 import {
@@ -56,6 +56,7 @@ type SceneLifecycleConfig = {
   exportFileNames?: SceneExportFileNames;
   mountNodeDebug?: Element;
   onObjectClicked?: (objects: any) => void;
+  onObjectContextMenu?: (event: SceneContextMenuEvent) => void;
   onCameraChange: CameraDispatchFn;
   onCameraChangeEnd?: () => void;
   setProps: SetProps;
@@ -96,6 +97,8 @@ type UseSceneSharedEffectsConfig = {
   setProps: SetProps;
   animation?: string;
   cameraResetTrigger?: number | string;
+  incrementalUpdate?: boolean;
+  preserveCamera?: boolean;
   bypassRenderingOnData: boolean;
   forceRerenderKeys?: readonly unknown[];
 };
@@ -132,6 +135,7 @@ export const createSceneLifecycle = ({
   exportFileNames,
   mountNodeDebug,
   onObjectClicked,
+  onObjectContextMenu,
   onCameraChange,
   onCameraChangeEnd,
   setProps,
@@ -152,6 +156,10 @@ export const createSceneLifecycle = ({
     onCameraChangeEnd,
     mountNodeDebug ?? undefined
   );
+
+  if (onObjectContextMenu) {
+    scene.setContextMenuCallback?.(onObjectContextMenu);
+  }
 
   if (removeListeners) {
     scene.removeListener();
@@ -396,6 +404,8 @@ export const useSceneSharedEffects = ({
   setProps,
   animation,
   cameraResetTrigger,
+  incrementalUpdate = false,
+  preserveCamera = false,
   bypassRenderingOnData,
   forceRerenderKeys = []
 }: UseSceneSharedEffectsConfig) => {
@@ -406,6 +416,10 @@ export const useSceneSharedEffects = ({
   const hasAppliedCameraResetRef = useRef(false);
   const toggleVisibilityRef = useRef(toggleVisibility);
   toggleVisibilityRef.current = toggleVisibility;
+  const incrementalUpdateRef = useRef(incrementalUpdate);
+  incrementalUpdateRef.current = incrementalUpdate;
+  const preserveCameraRef = useRef(preserveCamera);
+  preserveCameraRef.current = preserveCamera;
 
   useEffect(() => {
     if (!scene.current || !mountNodeDebugRef.current) {
@@ -419,7 +433,7 @@ export const useSceneSharedEffects = ({
       return;
     }
 
-    const applySceneData = () => {
+    const applySceneData = (options?: { allowIncremental?: boolean; allowPreserveCamera?: boolean }) => {
       if (!scene.current) {
         return;
       }
@@ -428,13 +442,31 @@ export const useSceneSharedEffects = ({
         return;
       }
 
-      scene.current.addToScene(data, bypassRenderingOnData);
+      const useIncremental = Boolean(incrementalUpdateRef.current && options?.allowIncremental);
+      const usePreserveCamera = Boolean(preserveCameraRef.current && options?.allowPreserveCamera);
+      const updateResult =
+        useIncremental || usePreserveCamera
+          ? scene.current.addToScene(data, bypassRenderingOnData, {
+              incremental: useIncremental,
+              preserveCamera: usePreserveCamera
+            })
+          : scene.current.addToScene(data, bypassRenderingOnData);
+
       if (toggleVisibilityRef.current !== undefined) {
         scene.current.toggleVisibility(toggleVisibilityRef.current as any);
       }
+
       if (bypassRenderingOnData) {
-        scene.current.resizeRendererToDisplaySize();
-        scene.current.renderScene();
+        const patchedInPlace =
+          updateResult?.mode === 'patched' && scene.current.isMainViewportConfigured?.();
+        if (patchedInPlace) {
+          if (updateResult.changed || !usePreserveCamera) {
+            scene.current.scheduleRender?.();
+          }
+        } else {
+          scene.current.resizeRendererToDisplaySize();
+          scene.current.renderScene();
+        }
       }
     };
 
@@ -442,7 +474,7 @@ export const useSceneSharedEffects = ({
       hasInitializedSceneRef.current = true;
       prevDataRef.current = data;
       prevSettingsSignatureRef.current = settingsSignature;
-      applySceneData();
+      applySceneData({ allowIncremental: false, allowPreserveCamera: false });
       return;
     }
 
@@ -452,20 +484,29 @@ export const useSceneSharedEffects = ({
     prevSettingsSignatureRef.current = settingsSignature;
 
     if (settingsChanged && dataChanged) {
-      scene.current.updateSettings?.(settings, { deferRender: true });
-      applySceneData();
+      const needsRebuild = Boolean(
+        scene.current.updateSettings?.(
+          settings,
+          preserveCameraRef.current
+            ? { deferRender: true, preserveCamera: true }
+            : { deferRender: true }
+        )
+      );
+      applySceneData({ allowIncremental: !needsRebuild, allowPreserveCamera: true });
       return;
     }
 
     if (settingsChanged) {
-      const needsRebuild = scene.current.updateSettings?.(settings);
+      const needsRebuild = preserveCameraRef.current
+        ? scene.current.updateSettings?.(settings, { preserveCamera: true })
+        : scene.current.updateSettings?.(settings);
       if (needsRebuild && hasRenderableSceneData(data)) {
-        applySceneData();
+        applySceneData({ allowIncremental: false, allowPreserveCamera: true });
       }
       return;
     }
 
-    applySceneData();
+    applySceneData({ allowIncremental: true, allowPreserveCamera: true });
   }, [bypassRenderingOnData, data, scene, settingsSignature, ...forceRerenderKeys]);
 
   useEffect(() => {

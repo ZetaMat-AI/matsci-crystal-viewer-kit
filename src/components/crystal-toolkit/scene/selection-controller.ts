@@ -45,6 +45,10 @@ export interface SelectionController<T extends { id?: string }> {
   clearSelection(): boolean;
   prepareForSceneReplacement(): SelectionPersistence[];
   restoreSelectionByIds(ids: SelectionPersistence[], options: RestoreSelectionOptions<T>): void;
+  syncSelectionMetadata(options: {
+    findThreeById: (id: string) => THREE.Object3D | undefined;
+    findJsonByUuid: (uuid: string) => T | undefined;
+  }): boolean;
   removeInvisibleSelections(findThreeById: (id: string) => THREE.Object3D | undefined): boolean;
   refreshOutline(findThreeById: (id: string) => THREE.Object3D | undefined): void;
   destroy(): void;
@@ -107,6 +111,22 @@ function syncCloneWorldTransform(source: THREE.Object3D, target: THREE.Object3D)
   target.matrixWorldNeedsUpdate = false;
 }
 
+function syncCloneChildTransforms(source: THREE.Object3D, target: THREE.Object3D) {
+  const count = Math.min(source.children.length, target.children.length);
+  for (let index = 0; index < count; index += 1) {
+    const sourceChild = source.children[index];
+    const targetChild = target.children[index];
+    targetChild.position.copy(sourceChild.position);
+    targetChild.quaternion.copy(sourceChild.quaternion);
+    targetChild.scale.copy(sourceChild.scale);
+    targetChild.visible = sourceChild.visible;
+    targetChild.updateMatrix();
+    if (sourceChild.children.length > 0 && targetChild.children.length > 0) {
+      syncCloneChildTransforms(sourceChild, targetChild);
+    }
+  }
+}
+
 function cloneSceneObject(sceneObject: THREE.Object3D, instanceId?: number): THREE.Object3D {
   const clone = sceneObject.clone();
   clone.uuid = sceneObject.uuid;
@@ -134,6 +154,8 @@ export function createSelectionController<T extends { id?: string }>(
       syncCloneWorldTransform(reference.sceneObject, existingObject);
       if (reference.instanceId !== undefined) {
         copySelectedInstances(reference.sceneObject, existingObject, reference.instanceId);
+      } else {
+        syncCloneChildTransforms(reference.sceneObject, existingObject);
       }
       return existingObject;
     }
@@ -283,6 +305,39 @@ export function createSelectionController<T extends { id?: string }>(
           selectedReferences.push({ sceneObject: threeObject, jsonObject, instanceId });
         }
       });
+    },
+    syncSelectionMetadata(options) {
+      if (selectedReferences.length === 0) {
+        return false;
+      }
+      let changed = false;
+      const nextReferences: SelectionReference<T>[] = [];
+      for (const reference of selectedReferences) {
+        const selectedId = reference.jsonObject.id;
+        const threeObject = selectedId ? options.findThreeById(selectedId) : undefined;
+        if (!threeObject) {
+          removeOutlineObject(reference);
+          changed = true;
+          continue;
+        }
+        const nextJson = options.findJsonByUuid(threeObject.uuid);
+        if (!nextJson) {
+          removeOutlineObject(reference);
+          changed = true;
+          continue;
+        }
+        if (threeObject !== reference.sceneObject) {
+          removeOutlineObject(reference);
+          const nextRef = { ...reference, sceneObject: threeObject, jsonObject: nextJson };
+          addOutlineObject(nextRef);
+          nextReferences.push(nextRef);
+          changed = true;
+          continue;
+        }
+        nextReferences.push({ ...reference, jsonObject: nextJson });
+      }
+      selectedReferences = nextReferences;
+      return changed;
     },
     removeInvisibleSelections(findThreeById) {
       let changed = false;

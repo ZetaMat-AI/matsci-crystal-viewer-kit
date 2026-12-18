@@ -20,6 +20,7 @@ const scratchSrgb = { r: 0, g: 0, b: 0 };
 const getTooltipText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
 const moveTooltipOffscreen = (tooltip: CSS2DObject) => {
+  tooltip.visible = false;
   tooltip.position.set(OFFSCREEN_COORDINATE, OFFSCREEN_COORDINATE, OFFSCREEN_COORDINATE);
 };
 
@@ -76,6 +77,7 @@ const updateHighlightedMeshes = (
 
 export interface TooltipController {
   readonly tooltip: CSS2DObject;
+  isVisible(): boolean;
   updateTooltip(
     point: THREE.Vector3,
     jsonObject: TooltipJson,
@@ -123,6 +125,9 @@ export function createTooltipController(): TooltipController {
 
   return {
     tooltip,
+    isVisible() {
+      return Boolean(state.tooltipedThreeObject);
+    },
     updateTooltip(point, jsonObject, sceneObject, instanceId) {
       const tooltipText = getTooltipText(jsonObject.tooltip);
       if (!tooltipText) {
@@ -142,6 +147,7 @@ export function createTooltipController(): TooltipController {
         state.tooltipedThreeObject = sceneObject;
         state.tooltipedInstanceId = instanceId;
       }
+      tooltip.visible = true;
       tooltip.position.copy(point);
       tooltip.element.textContent = tooltipText;
       return true;
