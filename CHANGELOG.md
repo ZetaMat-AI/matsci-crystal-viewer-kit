@@ -2,6 +2,19 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.6.0 - 2026-12-19
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- feat(scene): add opt-in incremental in-place scene graph reconciliation (`incrementalUpdate` / `Scene.addToScene(..., { incremental: true })`) to patch moved atoms, instanced bonds, and line geometry without full scene rebuilds or layout reflows
+- feat(scene): add native `preserveCamera` prop and `SceneUpdateOptions` / `SceneUpdateResult` so live structure edits keep camera position, orientation, and zoom across data and settings updates
+- feat(interaction): add `onObjectContextMenu` prop and `SceneContextMenuEvent` with drag-vs-tap right-click discrimination across macOS, Windows, and Linux without conflicting with right-drag panning
+- perf(render): coalesce Orbit/Trackball control changes and incremental patches via `Scene.scheduleRender()` (`requestAnimationFrame`), skip hover raycasting while dragging, and reuse scratch math objects in `ThreeBuilder`
+- fix(camera): align `camera.up` and controls target in `Scene.updateCamera()` and `applyOrthographicCameraFrame()` to prevent gimbal twist during orthogonal view alignment
+- fix(tooltip): raise CSS2D label layer z-index above the toolbar, clamp active tooltips inside the viewport, and support multiline tooltip labels
+- fix(memory): clear shared resource markers on cloned per-instance materials in `ThreeBuilder.makeMaterial()` so replaced materials are properly disposed
+
+
 ## 0.5.2 - 2026-12-16
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`
