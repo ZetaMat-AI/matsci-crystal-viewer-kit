@@ -203,7 +203,7 @@ export function SceneToolbar({
       (action === 'settings' && showSettingsPanel)
   );
 
-  const renderAction = (action: SceneToolbarAction, tooltipPlace: 'left' | 'top') => {
+  const renderAction = (action: SceneToolbarAction, tooltipPlace: 'left' | 'top' | 'bottom') => {
     switch (action) {
       case 'expand':
         return (
@@ -404,7 +404,7 @@ export function SceneToolbar({
             aria-label={texts.moreActions}
             aria-hidden={!overflowOpen}
           >
-            {overflowActions.map((action) => renderAction(action, 'top'))}
+            {overflowActions.map((action) => renderAction(action, 'bottom'))}
           </div>
         </div>
       )}

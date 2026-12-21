@@ -1,3 +1,12 @@
+.mcv-tooltip-positioner {
+  z-index: calc(var(--mcv-z-overlay, 1100) + 100);
+  pointer-events: none;
+}
+
+.mcv-tooltip-positioner:has(> .mcv-tooltip[data-clickable='true']) {
+  pointer-events: auto;
+}
+
 .mcv-tooltip.ms-tooltip {
   pointer-events: none;
   font-weight: 400;

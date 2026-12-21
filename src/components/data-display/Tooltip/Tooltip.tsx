@@ -88,6 +88,7 @@ export const Tooltip = ({
         <TooltipPrimitive.Trigger render={trigger} />
         <TooltipPrimitive.Portal>
           <TooltipPrimitive.Positioner
+            className="mcv-tooltip-positioner"
             collisionPadding={8}
             side={place}
             sideOffset={resolveOffset(offset)}
