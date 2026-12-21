@@ -2,6 +2,14 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.6.1 - 2026-12-21
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- fix(tooltip): assign an explicit `.mcv-tooltip-positioner` stacking layer (`calc(var(--mcv-z-overlay, 1100) + 100)`) to `TooltipPrimitive.Positioner` so tooltips render cleanly above the scene toolbar, overflow flyout, settings panel, and fullscreen viewer modal
+- fix(toolbar): place overflow flyout action tooltips below the flyout (`side="bottom"`) so they do not cover vertical toolbar icons above it
+
+
 ## 0.6.0 - 2026-12-19
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`
