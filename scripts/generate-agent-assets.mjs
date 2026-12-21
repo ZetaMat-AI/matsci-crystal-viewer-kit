@@ -42,7 +42,7 @@ if (outDir) {
 function buildLlmsTxt() {
   return `# ${pkg.name}
 
-> Modern, high-performance React and Three.js 3D crystal structure viewer toolkit for materials science applications (v${pkg.version}, MIT License). Extracted from matsci-ui (derived from Materials Project mp-react-components) with modern React 18/19, TypeScript, ESM, instanced rendering, multi-point atom highlights, and scoped CSS styling.
+> Modern, high-performance React and Three.js 3D crystal structure viewer toolkit for materials science applications (v${pkg.version}, MIT + NO CLAUDE License (MITNC-1.0)). Extracted from matsci-ui (derived from Materials Project mp-react-components) with modern React 18/19, TypeScript, ESM, instanced rendering, multi-point atom highlights, and scoped CSS styling.
 
 ## Install
 

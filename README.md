@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-crystal-viewer-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
 [![Live Demo](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785.svg)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 `@zetamat-ai/matsci-crystal-viewer-kit` is an open-source React and Three.js toolkit for interactive crystal structure visualization. It provides a complete 3D viewer runtime, a toolbar, extensible settings and legend panel slots, image capture, and scene export for materials science applications.
@@ -553,5 +553,5 @@ Please read our [Contributing Guide](./CONTRIBUTING.md) ([中文贡献指南](./
 
 ## License
 
-This project is open-sourced under the [MIT License](./LICENSE).
+This project is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE) (`LicenseRef-MITNC-1.0`).
 Portions of the component design and scene concepts are derived from [materialsproject/mp-react-components](https://github.com/materialsproject/mp-react-components); please also respect the upstream repository's license and notices.

@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40zetamat-ai%2Fmatsci-crystal-viewer-kit.svg)](https://www.npmjs.com/package/@zetamat-ai/matsci-crystal-viewer-kit)
 [![Live Demo](https://img.shields.io/badge/Storybook-%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-ff4785.svg)](https://zetamat-ai.github.io/matsci-crystal-viewer-kit/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.zh-CN.md)
 
 `@zetamat-ai/matsci-crystal-viewer-kit` 是一个面向材料科学展示场景的开源 React + Three.js 晶体结构可视化组件包，提供完整的晶体结构 3D viewer 运行时、工具栏、设置面板挂载位、图例挂载位、截图与模型导出能力。
@@ -103,7 +103,7 @@ npm install @zetamat-ai/matsci-crystal-viewer-kit
 
 衷心感谢 **Materials Project（MP）团队** 及 [`mp-react-components`](https://github.com/materialsproject/mp-react-components) 的所有贡献者在材料科学可视化领域的奠基性开源工作。上游项目的许可、版权声明和使用边界以其仓库中的最新说明为准。
 
-本项目以 [MIT License](./LICENSE) 开源发布。
+本项目基于 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)（`LicenseRef-MITNC-1.0`）发布。
 
 ## 核心特性
 
@@ -1024,5 +1024,5 @@ pnpm release minor --notes-file ./release-notes.md
 
 ## 开源协议
 
-本项目基于 [MIT License](./LICENSE) 开源。
+本项目基于 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)（`LicenseRef-MITNC-1.0`）发布。
 部分组件设计与场景模型思想源自 [materialsproject/mp-react-components](https://github.com/materialsproject/mp-react-components)，请同时遵守上游仓库的许可证与声明。

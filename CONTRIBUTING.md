@@ -50,4 +50,4 @@ Be respectful, constructive, and welcoming in all discussions, issues, and pull 
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the [MIT License](./LICENSE).
+By contributing, you agree that your contributions will be licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE).
