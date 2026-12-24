@@ -2,6 +2,14 @@
 
 All notable changes to this package will be documented in this file.
 
+## 0.6.2 - 2026-12-24
+
+Package: `@zetamat-ai/matsci-crystal-viewer-kit`
+
+- feat(inset): render crisp camera-facing `a`, `b`, `c` (or custom `label`) WebGL sprites at inset axis arrow tips, centered at the axis origin with uniform spherical framing across orthogonal and non-orthogonal lattices
+- feat(camera): add optional `target` and `worldUnitsPerPixel` to `CameraState` and `Scene.updateCamera()`, emit initial camera state after `setupCamera()` / `resetCamera()`, and preserve pan targets across controlled updates
+
+
 ## 0.6.1 - 2026-12-21
 
 Package: `@zetamat-ai/matsci-crystal-viewer-kit`
