@@ -70,4 +70,42 @@ describe('Inset controller', () => {
 
     expect(getArrowRadius(axis)).toBeCloseTo(initialRadius);
   });
+
+  it('adds a/b/c tip label sprites for axis arrows and hides them while showing selected objects', () => {
+    const builder = new ThreeBuilder(defaults);
+    const axis = createAxis(builder);
+    const baseScene = new THREE.Scene();
+    const lights = new THREE.Object3D();
+    lights.name = 'lights';
+    baseScene.add(lights);
+    const controller = createInsetController(
+      axis,
+      structuredClone(axisJson),
+      baseScene,
+      [0, 0, 0],
+      new THREE.OrthographicCamera()
+    );
+
+    const insetScene = axis.parent as THREE.Scene;
+    const labelsGroup = insetScene.getObjectByName('mcv-axis-labels') as THREE.Group | undefined;
+    expect(labelsGroup).toBeDefined();
+    expect(labelsGroup?.visible).toBe(true);
+    expect(labelsGroup?.children.map((child) => child.name)).toEqual([
+      'mcv-axis-label-a',
+      'mcv-axis-label-b',
+      'mcv-axis-label-c'
+    ]);
+
+    const labelA = labelsGroup?.getObjectByName('mcv-axis-label-a');
+    expect(labelA?.position.x).toBeGreaterThan(1);
+    expect(labelA?.position.y).toBeCloseTo(0);
+    expect(labelA?.position.z).toBeCloseTo(0);
+
+    const selectedObject = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial());
+    controller.showObject([selectedObject]);
+    expect(labelsGroup?.visible).toBe(false);
+
+    controller.showAxis();
+    expect(labelsGroup?.visible).toBe(true);
+  });
 });
