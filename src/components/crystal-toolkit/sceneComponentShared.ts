@@ -38,7 +38,9 @@ import { hasRenderableSceneData, type SceneDataLike } from './sceneComponentUtil
 type CameraDispatchFn = (
   position: THREE.Vector3,
   quaternion: THREE.Quaternion,
-  zoom: number
+  zoom: number,
+  target?: THREE.Vector3,
+  worldUnitsPerPixel?: number
 ) => void;
 type CompleteCameraState = CameraState & {
   position: THREE.Vector3;
@@ -278,14 +280,22 @@ export const useSceneCameraSync = ({
   }, [cameraDispatch]);
 
   const queueCameraUpdate = useCallback(
-    (position: THREE.Vector3, quaternion: THREE.Quaternion, zoom: number) => {
+    (
+      position: THREE.Vector3,
+      quaternion: THREE.Quaternion,
+      zoom: number,
+      target?: THREE.Vector3,
+      worldUnitsPerPixel?: number
+    ) => {
       // Controls emit a change event for nearly every pointer movement. Keep the
       // mutable Three.js values in refs and publish a coalesced immutable snapshot.
       pendingCameraStateRef.current = {
         componentId: componentIdRef.current,
         position: position.clone(),
         quaternion: quaternion.clone(),
+        target: target?.clone(),
         zoom,
+        worldUnitsPerPixel,
       };
 
       if (cameraUpdateTimerRef.current != null) {
@@ -328,7 +338,12 @@ export const useSceneCameraSync = ({
     }
 
     if (cameraState.setByComponentId !== componentIdRef.current) {
-      scene.current.updateCamera(cameraState.position, cameraState.quaternion, cameraState.zoom);
+      scene.current.updateCamera(
+        cameraState.position,
+        cameraState.quaternion,
+        cameraState.zoom,
+        cameraState.target
+      );
     }
 
     if (!originalCameraStateRef.current) {
@@ -341,17 +356,20 @@ export const useSceneCameraSync = ({
       return;
     }
 
-    const { position: p, quaternion: q, zoom } = customCameraState;
+    const { position: p, quaternion: q, zoom, target: t, worldUnitsPerPixel } = customCameraState;
     const quaternion = new THREE.Quaternion(q?.x, q?.y, q?.z, q?.w);
     const position = new THREE.Vector3(p?.x, p?.y, p?.z);
-    scene.current.updateCamera(position, quaternion, zoom);
+    const target = t ? new THREE.Vector3(t.x, t.y, t.z) : undefined;
+    scene.current.updateCamera(position, quaternion, zoom, target);
     cameraDispatch?.({
       type: CameraReducerAction.NEW_POSITION,
       payload: {
         componentId: componentIdRef.current,
         position,
         quaternion,
-        zoom
+        target,
+        zoom,
+        worldUnitsPerPixel: worldUnitsPerPixel ?? scene.current.getCameraWorldUnitsPerPixel?.()
       }
     });
   }, [cameraDispatch, customCameraState, scene]);
@@ -365,7 +383,8 @@ export const useSceneCameraSync = ({
       scene.current.updateCamera(
         originalCameraState.position,
         originalCameraState.quaternion,
-        originalCameraState.zoom
+        originalCameraState.zoom,
+        originalCameraState.target
       );
       return;
     }

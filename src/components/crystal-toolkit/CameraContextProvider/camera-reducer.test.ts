@@ -49,4 +49,28 @@ describe('cameraReducer', () => {
     expect(updatedState).not.toBe(state);
     expect(updatedState.position).toEqual(new Vector3(3, 2, 1));
   });
+
+  it('tracks camera target and worldUnitsPerPixel updates', () => {
+    const state = cameraReducer(initialState, {
+      type: CameraReducerAction.NEW_POSITION,
+      payload: {
+        ...payload,
+        target: new Vector3(0, 0, 0),
+        worldUnitsPerPixel: 0.04,
+      },
+    });
+
+    const pannedState = cameraReducer(state, {
+      type: CameraReducerAction.NEW_POSITION,
+      payload: {
+        ...payload,
+        target: new Vector3(1, -2, 0),
+        worldUnitsPerPixel: 0.04,
+      },
+    });
+
+    expect(pannedState).not.toBe(state);
+    expect(pannedState.target).toEqual(new Vector3(1, -2, 0));
+    expect(pannedState.worldUnitsPerPixel).toBe(0.04);
+  });
 });

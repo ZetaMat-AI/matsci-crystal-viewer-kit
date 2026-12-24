@@ -20,7 +20,14 @@ type CreateSceneControlsControllerArgs = {
   controlType: Control;
   staticScene: boolean;
   animation: AnimationStyle;
-  dispatchCamera: (position: THREE.Vector3, quaternion: THREE.Quaternion, zoom: number) => void;
+  dispatchCamera: (
+    position: THREE.Vector3,
+    quaternion: THREE.Quaternion,
+    zoom: number,
+    target?: THREE.Vector3,
+    worldUnitsPerPixel?: number
+  ) => void;
+  getWorldUnitsPerPixel?: () => number | undefined;
   flushCamera?: () => void;
   renderScene: () => void;
   startAnimationLoop: () => void;
@@ -56,6 +63,7 @@ export function createSceneControlsController({
   staticScene,
   animation,
   dispatchCamera,
+  getWorldUnitsPerPixel,
   flushCamera,
   renderScene,
   startAnimationLoop
@@ -63,6 +71,7 @@ export function createSceneControlsController({
   const controls = createBaseControls(camera, domElement, controlType);
   const isTrackball = controlType === Control.TRACKBALL;
   const mouseTrackballUpdate = () => controls.update();
+  const controlsWithTarget = controls as SceneControls & { target?: THREE.Vector3 };
 
   if (
     staticScene ||
@@ -70,7 +79,13 @@ export function createSceneControlsController({
     animation === AnimationStyle.SLIDER
   ) {
     controls.addEventListener('change', () => {
-      dispatchCamera(camera.position, camera.quaternion, camera.zoom);
+      dispatchCamera(
+        camera.position,
+        camera.quaternion,
+        camera.zoom,
+        controlsWithTarget.target instanceof THREE.Vector3 ? controlsWithTarget.target : undefined,
+        getWorldUnitsPerPixel?.()
+      );
       renderScene();
     });
     controls.addEventListener('start', () => {

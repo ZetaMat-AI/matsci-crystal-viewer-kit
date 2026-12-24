@@ -369,6 +369,7 @@ export default class Scene {
       staticScene: this.settings.staticScene,
       animation: this.settings.animation as AnimationStyle,
       dispatchCamera: this.dispatch,
+      getWorldUnitsPerPixel: () => this.getCameraWorldUnitsPerPixel(),
       flushCamera: this.flushCameraDispatch,
       renderScene: () => this.scheduleRender(),
       startAnimationLoop: () => this.start()
@@ -624,22 +625,54 @@ export default class Scene {
     });
   }
 
-  public updateCamera(position: Vector3, rotation?: Quaternion, zoom?: number) {
+  public getCameraWorldUnitsPerPixel(): number | undefined {
+    const height = this.cachedMountNodeSize.height;
+    if (!this.camera || !(height > 0) || !(this.camera.zoom > 0)) {
+      return undefined;
+    }
+    const frustumHeight = this.camera.top - this.camera.bottom;
+    if (!(frustumHeight > 0)) {
+      return undefined;
+    }
+    return frustumHeight / (this.camera.zoom * height);
+  }
+
+  private emitCurrentCameraState() {
+    if (!this.camera || !this.dispatch) {
+      return;
+    }
+    const controlsWithTarget = this.controls as (SceneControls & { target?: Vector3 }) | null;
+    const target =
+      controlsWithTarget?.target instanceof Vector3
+        ? controlsWithTarget.target
+        : this.scene.position;
+    this.dispatch(
+      this.camera.position,
+      this.camera.quaternion,
+      this.camera.zoom,
+      target,
+      this.getCameraWorldUnitsPerPixel()
+    );
+    this.flushCameraDispatch?.();
+  }
+
+  public updateCamera(position: Vector3, rotation?: Quaternion, zoom?: number, target?: Vector3) {
     this.camera.position.copy(position);
     if (zoom) {
       this.camera.zoom = zoom;
     }
+    const resolvedTarget = target ?? this.scene.position;
     if (rotation) {
       this.camera.quaternion.copy(rotation);
       // Keep camera.up aligned with the new quaternion so TrackballControls/OrbitControls
       // never snap or twist around a stale/collinear up vector on subsequent interaction.
       this.camera.up.set(0, 1, 0).applyQuaternion(rotation);
     } else {
-      this.camera.lookAt(this.scene.position);
+      this.camera.lookAt(resolvedTarget);
     }
     const controlsWithTarget = this.controls as (SceneControls & { target?: Vector3 }) | null;
     if (controlsWithTarget?.target instanceof Vector3) {
-      controlsWithTarget.target.copy(this.scene.position);
+      controlsWithTarget.target.copy(resolvedTarget);
     }
     this.camera.updateProjectionMatrix(); // needed for the zoom
     this.renderScene();
@@ -918,7 +951,13 @@ export default class Scene {
     size: number,
     padding: number,
     clickCallback: (objects: SceneJsonLike[]) => void,
-    private dispatch: (p: Vector3, r: Quaternion, zoom: number) => void,
+    private dispatch: (
+      p: Vector3,
+      r: Quaternion,
+      zoom: number,
+      target?: Vector3,
+      worldUnitsPerPixel?: number
+    ) => void,
     private flushCameraDispatch?: () => void,
     private debugDOMElement?: Element,
     cameraState?: CameraState
@@ -1547,9 +1586,14 @@ export default class Scene {
       applyOrthographicCameraFrame(this.camera, this.scene, length, this.settings);
     }
     this.syncCameraAspect(this.getCachedMountBBox());
+    const controlsWithTarget = this.controls as (SceneControls & { target?: Vector3 }) | null;
+    if (controlsWithTarget?.target instanceof Vector3) {
+      controlsWithTarget.target.copy(this.scene.position);
+    }
     if (this.controls) {
       this.controls.update();
     }
+    this.emitCurrentCameraState();
   }
 
   private buildNeutralAxis(axisJson: SceneJsonLike): THREE.Object3D | null {

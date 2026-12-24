@@ -8,7 +8,9 @@ export interface Action<T, P> {
 export interface CameraState {
   quaternion?: Quaternion;
   position?: Vector3;
+  target?: Vector3;
   zoom?: number;
+  worldUnitsPerPixel?: number;
   setByComponentId?: string;
   following?: boolean;
 }
@@ -16,7 +18,9 @@ export interface CameraState {
 export interface CameraActionPayload {
   quaternion?: Quaternion;
   position?: Vector3;
+  target?: Vector3;
   zoom?: number;
+  worldUnitsPerPixel?: number;
   componentId?: string;
   following?: boolean;
 }
@@ -52,7 +56,9 @@ function hasSameCameraPosition(
   return (
     state.setByComponentId === payload.componentId &&
     state.zoom === payload.zoom &&
+    state.worldUnitsPerPixel === payload.worldUnitsPerPixel &&
     hasSameVector(state.position, payload.position) &&
+    hasSameVector(state.target, payload.target) &&
     hasSameQuaternion(state.quaternion, payload.quaternion)
   );
 }
@@ -69,7 +75,9 @@ export function cameraReducer(
       return {
         quaternion: payload.quaternion?.clone(),
         position: payload.position?.clone(),
+        target: payload.target?.clone(),
         zoom: payload.zoom,
+        worldUnitsPerPixel: payload.worldUnitsPerPixel,
         setByComponentId: payload.componentId,
         following: state.following,
       };
