@@ -313,6 +313,7 @@ addons.setConfig({
   theme: create({
     base: 'light',
     brandTitle: 'MatSci Crystal Viewer',
+    brandImage: './brand.svg',
     brandUrl: BUILD_INFO.repoUrl,
     brandTarget: '_blank',
   }),

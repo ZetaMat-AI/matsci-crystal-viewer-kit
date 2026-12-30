@@ -53,6 +53,7 @@ function resolveStorybookBuildInfo() {
 }
 
 const config: StorybookConfig = {
+  staticDirs: [path.resolve(repoRoot, '.storybook/public')],
   stories: excludeBenchmarks
     ? ['../src/stories/!(CrystalToolkit*Benchmark*).stories.@(ts|tsx)']
     : ['../src/**/*.stories.@(ts|tsx)'],
