@@ -15,7 +15,5 @@ dist
 docs/*
 !docs/
 !docs/matsci-crystal-viewer-kit-technical-specification.md
-!docs/assets/
-!docs/assets/**
 .env.local
 benchmark-results/**/*.log

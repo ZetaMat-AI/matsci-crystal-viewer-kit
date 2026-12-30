@@ -1,5 +1,3 @@
-<img src="https://raw.githubusercontent.com/ZetaMat-AI/matsci-crystal-viewer-kit/main/docs/assets/logo.svg" width="52" height="52" align="left" alt="@zetamat-ai/matsci-crystal-viewer-kit logo" />
-
 # @zetamat-ai/matsci-crystal-viewer-kit
 
 [English](./README.md) · [简体中文](./README.zh-CN.md)
